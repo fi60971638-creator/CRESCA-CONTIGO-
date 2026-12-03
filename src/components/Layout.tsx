@@ -1,78 +1,45 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion } from 'motion/react';
 import { useEvalua } from '../context/EvaluaContext';
 import {
-  LayoutDashboard,
-  FolderKanban,
-  FileText,
+  Home,
+  Folder,
+  Send,
   User,
-  Briefcase,
+  Building2,
   CreditCard,
-  TrendingUp,
   BarChart3,
-  Scale,
-  ClipboardCheck,
+  FileSpreadsheet,
+  FolderOpen,
   CheckCircle2,
-  Users,
-  MessageSquareText,
-  CalendarClock,
+  History,
+  PieChart,
+  Settings,
   LogOut,
   Search,
   Menu,
   X,
   ChevronDown,
-  ChevronRight,
   RotateCcw,
   Plus,
   Bell,
   Download,
   Upload,
   ShieldCheck,
-  FileSpreadsheet,
-  Settings,
   UserCog,
-  Wallet,
-  Receipt,
-  Landmark,
-  ArrowLeftRight,
-  PieChart,
-  FilePenLine,
-  Calculator,
-  Banknote,
-  CalendarCheck,
-  Activity,
-  Building2,
-  Boxes,
-  Shield,
-  FolderOpen,
-  UserCheck,
-  FileBadge,
-  UserPlus,
-  PhoneCall,
-  History,
-  Lock
+  MapPin
 } from 'lucide-react';
 
 interface LayoutProps {
   children: React.ReactNode;
 }
 
-interface SubMenuItem {
+interface SidebarNavItem {
   key: string;
   label: string;
   tab: string;
-  subSection: string;
+  matchTabs?: string[];
   icon: React.ComponentType<{ className?: string }>;
-}
-
-interface SidebarCategoryItem {
-  key: string;
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-  badgeClass: string;
-  activeBadgeClass: string;
-  tab?: string;
-  children?: SubMenuItem[];
 }
 
 export const Layout: React.FC<LayoutProps> = ({ children }) => {
@@ -80,7 +47,6 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
     currentUser,
     logout,
     activeTab,
-    activeNavKey,
     navigateTo,
     setActiveTab,
     globalSearchQuery,
@@ -96,7 +62,6 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
   } = useEvalua();
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
   const [showBackupModal, setShowBackupModal] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [backupImportStatus, setBackupImportStatus] = useState<string | null>(null);
@@ -129,356 +94,103 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const generalNav: SidebarCategoryItem[] = [
+  const sidebarNavItems: SidebarNavItem[] = [
     {
       key: 'panel_principal',
       label: 'Panel principal',
       tab: 'panel_principal',
-      icon: LayoutDashboard,
-      badgeClass: 'bg-[#F7F8FA] text-[#5B6573]',
-      activeBadgeClass: 'bg-[#004481] text-white'
+      matchTabs: ['panel_principal', 'inicio'],
+      icon: Home
     },
     {
       key: 'expedientes',
       label: 'Expedientes',
       tab: 'expedientes',
-      icon: FolderKanban,
-      badgeClass: 'bg-[#F7F8FA] text-[#5B6573]',
-      activeBadgeClass: 'bg-[#004481] text-white'
+      matchTabs: ['expedientes', 'registro_financiero', 'analisis_financiero'],
+      icon: Folder
     },
     {
       key: 'solicitudes',
       label: 'Solicitudes',
       tab: 'solicitudes',
-      icon: FileText,
-      badgeClass: 'bg-[#F7F8FA] text-[#5B6573]',
-      activeBadgeClass: 'bg-[#004481] text-white'
-    }
-  ];
-
-  const expedienteNav: SidebarCategoryItem[] = [
+      icon: Send
+    },
     {
       key: 'solicitante',
-      label: '1. Solicitante',
+      label: 'Solicitante',
       tab: 'solicitante',
-      icon: User,
-      badgeClass: 'bg-[#F7F8FA] text-[#5B6573]',
-      activeBadgeClass: 'bg-[#004481] text-white'
+      matchTabs: ['solicitante', 'solicitantes'],
+      icon: User
     },
     {
       key: 'negocio',
-      label: '2. Negocio y actividad económica',
+      label: 'Negocio y actividad económica',
       tab: 'negocio',
-      icon: Briefcase,
-      badgeClass: 'bg-[#F7F8FA] text-[#5B6573]',
-      activeBadgeClass: 'bg-[#004481] text-white'
+      icon: Building2
     },
     {
       key: 'credito',
-      label: '3. Solicitud de crédito',
+      label: 'Solicitud de crédito',
       tab: 'credito',
-      icon: CreditCard,
-      badgeClass: 'bg-[#F7F8FA] text-[#5B6573]',
-      activeBadgeClass: 'bg-[#004481] text-white'
+      icon: CreditCard
     },
     {
-      key: 'cat_info_economica',
-      label: '4. Información económica',
-      icon: Wallet,
-      badgeClass: 'bg-[#F7F8FA] text-[#5B6573]',
-      activeBadgeClass: 'bg-[#004481] text-white',
-      children: [
-        {
-          key: 'econ_ingresos',
-          label: 'Ingresos',
-          tab: 'ingresos_gastos',
-          subSection: 'econ-ingresos',
-          icon: TrendingUp
-        },
-        {
-          key: 'econ_gastos',
-          label: 'Gastos',
-          tab: 'ingresos_gastos',
-          subSection: 'econ-gastos',
-          icon: Receipt
-        },
-        {
-          key: 'econ_obligaciones',
-          label: 'Deudas y obligaciones',
-          tab: 'capacidad',
-          subSection: 'econ-obligaciones',
-          icon: Landmark
-        }
-      ]
+      key: 'ingresos_gastos',
+      label: 'Información económica',
+      tab: 'ingresos_gastos',
+      icon: BarChart3
     },
     {
-      key: 'cat_estados_financieros',
-      label: '5. Estados financieros',
-      icon: BarChart3,
-      badgeClass: 'bg-[#F7F8FA] text-[#5B6573]',
-      activeBadgeClass: 'bg-[#004481] text-white',
-      children: [
-        {
-          key: 'ef_balance',
-          label: 'Balance general',
-          tab: 'balance',
-          subSection: 'ef-balance',
-          icon: Scale
-        },
-        {
-          key: 'ef_resultados',
-          label: 'Estado de resultados',
-          tab: 'balance',
-          subSection: 'ef-resultados',
-          icon: FileSpreadsheet
-        },
-        {
-          key: 'ef_flujo',
-          label: 'Flujo de caja',
-          tab: 'capacidad',
-          subSection: 'ef-flujo',
-          icon: ArrowLeftRight
-        },
-        {
-          key: 'ef_patrimonio',
-          label: 'Cambios en el patrimonio',
-          tab: 'balance',
-          subSection: 'ef-patrimonio',
-          icon: PieChart
-        },
-        {
-          key: 'ef_notas',
-          label: 'Notas y observaciones',
-          tab: 'conclusion',
-          subSection: 'ef-notas',
-          icon: FilePenLine
-        }
-      ]
+      key: 'balance',
+      label: 'Estados financieros',
+      tab: 'balance',
+      icon: FileSpreadsheet
     },
     {
-      key: 'cat_capacidad_pago',
-      label: '6. Capacidad de pago',
-      icon: Calculator,
-      badgeClass: 'bg-[#F7F8FA] text-[#5B6573]',
-      activeBadgeClass: 'bg-[#004481] text-white',
-      children: [
-        {
-          key: 'cap_ingresos',
-          label: 'Ingresos disponibles',
-          tab: 'capacidad',
-          subSection: 'cap-ingresos',
-          icon: Banknote
-        },
-        {
-          key: 'cap_cuotas',
-          label: 'Cuotas y obligaciones',
-          tab: 'capacidad',
-          subSection: 'cap-cuotas',
-          icon: CalendarCheck
-        },
-        {
-          key: 'cap_excedente',
-          label: 'Excedente mensual',
-          tab: 'capacidad',
-          subSection: 'cap-excedente',
-          icon: TrendingUp
-        },
-        {
-          key: 'cap_indicadores',
-          label: 'Indicadores de capacidad de pago',
-          tab: 'capacidad',
-          subSection: 'cap-indicadores',
-          icon: Activity
-        }
-      ]
+      key: 'documentos',
+      label: 'Documentos',
+      tab: 'documentos',
+      matchTabs: ['documentos', 'inventario_documentos'],
+      icon: FolderOpen
     },
     {
-      key: 'cat_patrimonio_garantias',
-      label: '7. Patrimonio y garantías',
-      icon: ShieldCheck,
-      badgeClass: 'bg-[#F7F8FA] text-[#5B6573]',
-      activeBadgeClass: 'bg-[#004481] text-white',
-      children: [
-        {
-          key: 'pat_bienes',
-          label: 'Bienes y activos',
-          tab: 'balance',
-          subSection: 'pat-bienes',
-          icon: Building2
-        },
-        {
-          key: 'pat_inventario',
-          label: 'Inventario del negocio',
-          tab: 'inventario_documentos',
-          subSection: 'pat-inventario',
-          icon: Boxes
-        },
-        {
-          key: 'pat_garantias',
-          label: 'Garantías y avales',
-          tab: 'credito',
-          subSection: 'pat-garantias',
-          icon: Shield
-        }
-      ]
+      key: 'capacidad',
+      label: 'Evaluación crediticia',
+      tab: 'capacidad',
+      matchTabs: ['capacidad', 'conclusion', 'referencias'],
+      icon: CheckCircle2
     },
     {
-      key: 'cat_documentacion',
-      label: '8. Documentación',
-      icon: FolderOpen,
-      badgeClass: 'bg-[#F7F8FA] text-[#5B6573]',
-      activeBadgeClass: 'bg-[#004481] text-white',
-      children: [
-        {
-          key: 'doc_personales',
-          label: 'Documentos personales',
-          tab: 'documentos',
-          subSection: 'doc-personales',
-          icon: UserCheck
-        },
-        {
-          key: 'doc_negocio',
-          label: 'Documentos del negocio',
-          tab: 'documentos',
-          subSection: 'doc-negocio',
-          icon: FileBadge
-        },
-        {
-          key: 'doc_financieros',
-          label: 'Documentos financieros',
-          tab: 'documentos',
-          subSection: 'doc-financieros',
-          icon: FileSpreadsheet
-        },
-        {
-          key: 'doc_control',
-          label: 'Control de documentos',
-          tab: 'inventario_documentos',
-          subSection: 'doc-control',
-          icon: ClipboardCheck
-        }
-      ]
+      key: 'seguimiento',
+      label: 'Seguimiento',
+      tab: 'seguimiento',
+      matchTabs: ['seguimiento', 'observaciones'],
+      icon: History
     },
     {
-      key: 'cat_referencias',
-      label: '9. Referencias',
-      icon: Users,
-      badgeClass: 'bg-[#F7F8FA] text-[#5B6573]',
-      activeBadgeClass: 'bg-[#004481] text-white',
-      children: [
-        {
-          key: 'ref_personales',
-          label: 'Personales',
-          tab: 'referencias',
-          subSection: 'ref-personales',
-          icon: UserPlus
-        },
-        {
-          key: 'ref_comerciales',
-          label: 'Comerciales',
-          tab: 'referencias',
-          subSection: 'ref-comerciales',
-          icon: Briefcase
-        },
-        {
-          key: 'ref_resultados',
-          label: 'Resultados de contacto',
-          tab: 'referencias',
-          subSection: 'ref-resultados',
-          icon: PhoneCall
-        }
-      ]
-    },
-    {
-      key: 'cat_obs_seguimiento',
-      label: '10. Observaciones y seguimiento',
-      icon: CalendarClock,
-      badgeClass: 'bg-[#F7F8FA] text-[#5B6573]',
-      activeBadgeClass: 'bg-[#004481] text-white',
-      children: [
-        {
-          key: 'obs_analista',
-          label: 'Observaciones del analista',
-          tab: 'observaciones',
-          subSection: 'obs-analista',
-          icon: MessageSquareText
-        },
-        {
-          key: 'obs_historial',
-          label: 'Historial de actividades',
-          tab: 'seguimiento',
-          subSection: 'obs-historial',
-          icon: History
-        },
-        {
-          key: 'obs_estado',
-          label: 'Estado de la solicitud',
-          tab: 'conclusion',
-          subSection: 'obs-estado',
-          icon: CheckCircle2
-        }
-      ]
-    }
-  ];
-
-  const configNav: SidebarCategoryItem[] = [
-    {
-      key: 'usuarios',
-      label: 'Usuarios y permisos',
-      tab: 'usuarios',
-      icon: UserCog,
-      badgeClass: 'bg-[#F7F8FA] text-[#5B6573]',
-      activeBadgeClass: 'bg-[#004481] text-white'
+      key: 'reportes',
+      label: 'Reportes',
+      tab: 'reportes',
+      icon: PieChart
     },
     {
       key: 'configuracion',
-      label: 'Configuración general',
+      label: 'Configuración',
       tab: 'configuracion',
-      icon: Settings,
-      badgeClass: 'bg-[#F7F8FA] text-[#5B6573]',
-      activeBadgeClass: 'bg-[#072146] text-white'
+      matchTabs: ['configuracion', 'usuarios'],
+      icon: Settings
     }
   ];
 
-  // Auto-expand parent category when navigating from external views (e.g. dashboard, wizard, step buttons)
-  useEffect(() => {
-    const matchingParent = expedienteNav.find(
-      (cat) =>
-        cat.children &&
-        (cat.children.some((child) => child.key === activeNavKey) ||
-          cat.children.some((child) => child.tab === activeTab))
-    );
-    if (matchingParent) {
-      setExpandedCategory(matchingParent.key);
+  const isNavItemActive = (item: SidebarNavItem) => {
+    if (item.matchTabs) {
+      return item.matchTabs.includes(activeTab);
     }
-  }, [activeNavKey, activeTab]);
-
-  const isChildActive = (child: SubMenuItem) => {
-    if (activeNavKey === child.key) return true;
-    // Fallback highlight when navigated via generic tab without specific subKey
-    if (activeNavKey === activeTab && child.tab === activeTab) {
-      const parentCat = expedienteNav.find((c) => c.children?.some((ch) => ch.key === child.key));
-      const firstMatch = parentCat?.children?.find((ch) => ch.tab === activeTab);
-      return firstMatch?.key === child.key;
-    }
-    return false;
+    return activeTab === item.tab;
   };
 
-  const isCategoryActive = (item: SidebarCategoryItem) => {
-    if (item.tab && activeTab === item.tab && activeNavKey === item.key) return true;
-    if (item.tab && activeTab === item.tab && !item.children) return true;
-    if (item.children) {
-      return item.children.some((child) => isChildActive(child));
-    }
-    return false;
-  };
-
-  const handleToggleCategory = (catKey: string) => {
-    setExpandedCategory((prev) => (prev === catKey ? null : catKey));
-  };
-
-  const handleLeafClick = (tab: string, navKey: string, subSection: string | null = null) => {
-    navigateTo(tab, navKey, subSection);
+  const handleNavClick = (item: SidebarNavItem) => {
+    navigateTo(item.tab, item.key, null);
     setIsMobileMenuOpen(false);
   };
 
@@ -545,195 +257,100 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
     setShowExportMenu(false);
   };
 
-  const renderCategoryItem = (item: SidebarCategoryItem) => {
-    const Icon = item.icon;
-    const hasChildren = Boolean(item.children && item.children.length > 0);
-    const isExpanded = expandedCategory === item.key;
-    const active = isCategoryActive(item);
-    const isRestrictedAdminItem = item.key === 'usuarios' && currentUser?.role !== 'admin';
-
-    return (
-      <div key={item.key} className="space-y-0.5">
-        <button
-          type="button"
-          aria-expanded={hasChildren ? isExpanded : undefined}
-          onClick={() => {
-            if (hasChildren) {
-              handleToggleCategory(item.key);
-            } else if (item.tab) {
-              handleLeafClick(item.tab, item.key, null);
-            }
-          }}
-          className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-md text-[12.5px] transition-all duration-150 cursor-pointer text-left group ${
-            active
-              ? 'bg-[#F0F5FA] text-[#072146] font-bold'
-              : isExpanded
-              ? 'bg-[#F7F8FA] text-[#121212] font-semibold'
-              : 'text-[#374151] hover:text-[#121212] hover:bg-[#F7F8FA] hover:translate-x-0.5 font-medium'
-          }`}
-        >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span
-              className={`w-7 h-7 rounded-md flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-105 ${
-                active ? item.activeBadgeClass : item.badgeClass
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5" />
-            </span>
-            <span className="truncate leading-snug">{item.label}</span>
-          </div>
-
-          <div className="flex items-center gap-1 shrink-0">
-            {isRestrictedAdminItem && (
-              <Lock className="w-3 h-3 text-[#6B7280]" aria-label="Solo administrador" />
-            )}
-            {hasChildren && (
-              <ChevronRight
-                className={`w-3.5 h-3.5 transition-transform duration-150 ${
-                  isExpanded
-                    ? 'rotate-90 text-[#004481]'
-                    : active
-                    ? 'text-[#004481]'
-                    : 'text-[#6B7280] group-hover:text-[#121212]'
-                }`}
-              />
-            )}
-          </div>
-        </button>
-
-        {/* Collapsible Submenu */}
-        <AnimatePresence initial={false}>
-          {hasChildren && isExpanded && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-              className="ml-[20px] pl-2.5 py-1 border-l border-[#E2E6EC] space-y-0.5 overflow-hidden"
-            >
-              {item.children!.map((child) => {
-                const ChildIcon = child.icon;
-                const childActive = isChildActive(child);
-                return (
-                  <button
-                    key={child.key}
-                    type="button"
-                    onClick={() => handleLeafClick(child.tab, child.key, child.subSection)}
-                    className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-[12px] transition-all duration-150 cursor-pointer text-left ${
-                      childActive
-                        ? 'bg-[#F0F5FA] text-[#004481] font-bold'
-                        : 'text-[#5B6573] hover:text-[#121212] hover:bg-[#F7F8FA] hover:translate-x-0.5 font-medium'
-                    }`}
-                  >
-                    <ChildIcon
-                      className={`w-3.5 h-3.5 shrink-0 ${
-                        childActive ? 'text-[#004481]' : 'text-[#6B7280]'
-                      }`}
-                    />
-                    <span className="truncate leading-snug">{child.label}</span>
-                  </button>
-                );
-              })}
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-    );
-  };
-
   const renderSidebarContent = () => (
-    <div className="flex flex-col h-full justify-between bg-white">
-      {/* Brand Header (Fixed top) */}
-      <div className="px-4 h-16 border-b border-[#E2E6EC] flex items-center gap-2.5 shrink-0 bg-white">
-        <img
-          src="/assets/evalua-icono.png"
-          alt="EVALÚA PERÚ"
-          className="w-7 h-7 object-contain shrink-0"
-        />
-        <span className="text-base font-extrabold tracking-tight text-[#072146] whitespace-nowrap">
-          EVALÚA PERÚ
-        </span>
+    <div className="flex flex-col h-full justify-between bg-[#002855] text-white">
+      {/* Brand Header */}
+      <div className="px-5 pt-5 pb-4 flex items-center gap-3 shrink-0">
+        <div className="w-9 h-9 rounded-lg bg-white/10 border border-white/15 flex items-center justify-center p-1 shrink-0">
+          <img
+            src="/assets/evalua-icono.png"
+            alt="EVALÚA PERÚ"
+            className="w-full h-full object-contain"
+          />
+        </div>
+        <div className="leading-none">
+          <span className="text-[19px] font-extrabold tracking-tight text-white block">
+            EVALÚA
+          </span>
+          <span className="text-[10px] font-semibold tracking-[0.32em] text-slate-300 block mt-0.5">
+            PERÚ
+          </span>
+        </div>
       </div>
 
-      {/* Primary CTA Button (+ Nuevo expediente in Institutional Banking Blue) */}
-      <div className="px-3.5 pt-3.5 pb-2 shrink-0 bg-white">
-        <button
+      {/* Primary CTA Button (+ Nuevo expediente) */}
+      <div className="px-4 pb-4 shrink-0">
+        <motion.button
+          type="button"
+          whileHover={{ y: -1 }}
+          whileTap={{ scale: 0.98 }}
           onClick={() => {
             setIsNewDossierModalOpen(true);
             setIsMobileMenuOpen(false);
           }}
-          className="w-full py-2.5 px-4 rounded-md bg-[#004481] hover:bg-[#072146] text-white text-xs font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer"
+          className="w-full py-2.5 px-4 rounded-lg bg-[#1666D8] hover:bg-[#1E75F0] text-white text-[13px] font-semibold shadow-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
         >
-          <Plus className="w-4 h-4 stroke-[2.25]" />
+          <Plus className="w-4 h-4 stroke-[2.5]" />
           <span>Nuevo expediente</span>
-        </button>
+        </motion.button>
       </div>
 
-      {/* Scrollable Hierarchical Navigation */}
-      <nav aria-label="Navegación principal" className="overflow-y-auto flex-1 px-3 py-2 space-y-4">
-        {/* GENERAL */}
-        <div className="space-y-1">
-          <div className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#6B7280]">
-            GENERAL
-          </div>
-          <div className="space-y-0.5">
-            {generalNav.map(renderCategoryItem)}
-          </div>
-        </div>
-
-        <div className="mx-2 border-t border-[#E2E6EC]" />
-
-        {/* GESTIÓN DEL EXPEDIENTE */}
-        <div className="space-y-1">
-          <div className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#6B7280]">
-            GESTIÓN DEL EXPEDIENTE
-          </div>
-          <div className="space-y-0.5">
-            {expedienteNav.map(renderCategoryItem)}
-          </div>
-        </div>
-
-        <div className="mx-2 border-t border-[#E2E6EC]" />
-
-        {/* CONFIGURACIÓN */}
-        <div className="space-y-1 pb-2">
-          <div className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#6B7280]">
-            CONFIGURACIÓN
-          </div>
-          <div className="space-y-0.5">
-            {configNav.map(renderCategoryItem)}
-          </div>
-        </div>
+      {/* Scrollable 13-Item Left Navigation */}
+      <nav aria-label="Navegación principal" className="overflow-y-auto flex-1 px-3 py-1 space-y-1">
+        {sidebarNavItems.map((item) => {
+          const Icon = item.icon;
+          const active = isNavItemActive(item);
+          return (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => handleNavClick(item)}
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] transition-all duration-150 cursor-pointer text-left ${
+                active
+                  ? 'bg-[#1666D8] text-white font-semibold shadow-xs'
+                  : 'text-slate-100 hover:text-white hover:bg-white/10 font-medium'
+              }`}
+            >
+              <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-slate-200'}`} />
+              <span className="truncate leading-snug">{item.label}</span>
+            </button>
+          );
+        })}
       </nav>
 
-      {/* Sidebar Bottom Session Footer */}
-      <div className="p-3 border-t border-[#E2E6EC] bg-white shrink-0">
+      {/* Sidebar Bottom Location & Logout */}
+      <div className="px-4 py-3.5 border-t border-white/10 shrink-0 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 text-xs text-slate-200 font-medium min-w-0">
+          <MapPin className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+          <span className="truncate">Huánuco, Perú</span>
+        </div>
         <button
+          type="button"
           onClick={logout}
-          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-semibold text-[#C81E1E] hover:bg-[#FEF2F2] transition-colors cursor-pointer"
+          title="Cerrar sesión"
+          className="p-1.5 rounded-md text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
         >
-          <LogOut className="w-4 h-4 shrink-0" />
-          <span>Cerrar sesión</span>
+          <LogOut className="w-3.5 h-3.5" />
         </button>
       </div>
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-white text-[#121212] flex font-sans selection:bg-[#004481] selection:text-white">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex w-72 bg-white border-r border-[#E2E6EC] flex-col shrink-0 sticky top-0 h-screen">
+    <div className="min-h-screen bg-[#F4F7FB] text-[#0F172A] flex font-sans selection:bg-[#1666D8] selection:text-white">
+      {/* Fixed Dark Navy Desktop Sidebar */}
+      <aside className="hidden lg:flex w-64 bg-[#002855] flex-col shrink-0 sticky top-0 h-screen shadow-md z-40">
         {renderSidebarContent()}
       </aside>
 
       {/* Mobile Navigation Drawer */}
       {isMobileMenuOpen && (
-        <div className="lg:hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex">
-          <div className="w-72 bg-white border-r border-slate-200 flex flex-col h-full shadow-2xl relative">
+        <div className="lg:hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs flex">
+          <div className="w-64 bg-[#002855] flex flex-col h-full shadow-2xl relative">
             <button
               onClick={() => setIsMobileMenuOpen(false)}
               aria-label="Cerrar menú"
-              className="absolute top-3.5 right-3 p-2 text-slate-500 hover:text-slate-900 rounded-lg hover:bg-slate-100 z-10 cursor-pointer"
+              className="absolute top-3.5 right-3 p-2 text-slate-200 hover:text-white rounded-lg hover:bg-white/10 z-10 cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -1011,7 +628,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
         </header>
 
         {/* Main Content Canvas */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 bg-white">
+        <main className="flex-1 p-4 sm:p-6 lg:p-7 bg-[#F4F7FB]">
           {children}
         </main>
       </div>

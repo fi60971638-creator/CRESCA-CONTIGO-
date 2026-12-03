@@ -139,8 +139,8 @@ export const BalanceGeneralModule: React.FC<BalanceGeneralModuleProps> = ({
   const [caCategory, setCaCategory] = useState<CurrentAssetCategory>('Otros activos corrientes');
   const [caName, setCaName] = useState('');
   const [caDesc, setCaDesc] = useState('');
-  const [caAmount, setCaAmount] = useState<number>(0);
-  const [caDate, setCaDate] = useState(new Date().toISOString().split('T')[0]);
+  const [caAmount, setCaAmount] = useState<string>('');
+  const [caDate, setCaDate] = useState('');
   const [caDoc, setCaDoc] = useState('');
   const [caStatus, setCaStatus] = useState<VerificationBadgeStatus>('Declarado por el solicitante');
   const [caObs, setCaObs] = useState('');
@@ -150,9 +150,9 @@ export const BalanceGeneralModule: React.FC<BalanceGeneralModuleProps> = ({
   const [ncaCategory, setNcaCategory] = useState<FixedAssetCategory>('Maquinaria y equipos');
   const [ncaName, setNcaName] = useState('');
   const [ncaDesc, setNcaDesc] = useState('');
-  const [ncaDate, setNcaDate] = useState(new Date().toISOString().split('T')[0]);
-  const [ncaValue, setNcaValue] = useState<number>(0);
-  const [ncaLocation, setNcaLocation] = useState(dossier.business.businessAddress);
+  const [ncaDate, setNcaDate] = useState('');
+  const [ncaValue, setNcaValue] = useState<string>('');
+  const [ncaLocation, setNcaLocation] = useState(dossier.business.businessAddress || '');
   const [ncaDoc, setNcaDoc] = useState('');
   const [ncaStatus, setNcaStatus] = useState<VerificationBadgeStatus>('Verificado por el analista');
   const [ncaObs, setNcaObs] = useState('');
@@ -161,15 +161,15 @@ export const BalanceGeneralModule: React.FC<BalanceGeneralModuleProps> = ({
   const [obTermType, setObTermType] = useState<'corriente' | 'no_corriente'>('corriente');
   const [obSubCat, setObSubCat] = useState<LiabilitySubCategory>('Préstamos de corto plazo');
   const [obEntity, setObEntity] = useState('');
-  const [obBalance, setObBalance] = useState<number>(0);
-  const [obInstallment, setObInstallment] = useState<number>(0);
-  const [obPendingCount, setObPendingCount] = useState<number>(6);
-  const [obDueDate, setObDueDate] = useState(new Date().toISOString().split('T')[0]);
+  const [obBalance, setObBalance] = useState<string>('');
+  const [obInstallment, setObInstallment] = useState<string>('');
+  const [obPendingCount, setObPendingCount] = useState<string>('');
+  const [obDueDate, setObDueDate] = useState('');
   const [obObs, setObObs] = useState('');
 
   // Equity Custom Account state
   const [eqName, setEqName] = useState('');
-  const [eqAmount, setEqAmount] = useState<number>(0);
+  const [eqAmount, setEqAmount] = useState<string>('');
   const [eqObs, setEqObs] = useState('');
 
   // Observation state
@@ -225,8 +225,8 @@ export const BalanceGeneralModule: React.FC<BalanceGeneralModuleProps> = ({
     setCaCategory('Otros activos corrientes');
     setCaName('');
     setCaDesc('');
-    setCaAmount(0);
-    setCaDate(detail.balanceDate || new Date().toISOString().split('T')[0]);
+    setCaAmount('');
+    setCaDate(detail.balanceDate || '');
     setCaDoc('');
     setCaStatus('Declarado por el solicitante');
     setCaObs('');
@@ -239,7 +239,7 @@ export const BalanceGeneralModule: React.FC<BalanceGeneralModuleProps> = ({
     setCaCategory(item.category);
     setCaName(item.name);
     setCaDesc(item.description);
-    setCaAmount(item.amount);
+    setCaAmount(item.amount === 0 ? '' : String(item.amount));
     setCaDate(item.recordedDate);
     setCaDoc(item.supportDocument || '');
     setCaStatus(item.verificationStatus);
@@ -250,7 +250,8 @@ export const BalanceGeneralModule: React.FC<BalanceGeneralModuleProps> = ({
 
   const handleSaveCurrentAsset = (e: React.FormEvent) => {
     e.preventDefault();
-    if (caAmount < 0 || Number.isNaN(caAmount)) {
+    const parsedCaAmount = caAmount === '' ? 0 : Number(caAmount);
+    if (parsedCaAmount < 0 || Number.isNaN(parsedCaAmount)) {
       notify('No se permiten valores monetarios negativos.', 'error');
       return;
     }
@@ -273,7 +274,7 @@ export const BalanceGeneralModule: React.FC<BalanceGeneralModuleProps> = ({
                 ...ca,
                 name: caName.trim() || ca.name,
                 description: caDesc.trim(),
-                amount: ca.isInventoryLinked ? ca.amount : Math.max(0, Number(caAmount)),
+                amount: ca.isInventoryLinked ? ca.amount : Math.max(0, parsedCaAmount),
                 recordedDate: caDate,
                 supportDocument: caDoc.trim(),
                 verificationStatus: caStatus,
@@ -289,7 +290,7 @@ export const BalanceGeneralModule: React.FC<BalanceGeneralModuleProps> = ({
         category: caCategory,
         name: caName.trim() || caCategory,
         description: caDesc.trim(),
-        amount: Math.max(0, Number(caAmount)),
+        amount: Math.max(0, parsedCaAmount),
         recordedDate: caDate,
         supportDocument: caDoc.trim(),
         verificationStatus: caStatus,
@@ -303,7 +304,7 @@ export const BalanceGeneralModule: React.FC<BalanceGeneralModuleProps> = ({
   };
 
   const handleInlineCAValue = (id: string, val: string) => {
-    const num = Number(val);
+    const num = val === '' ? 0 : Number(val);
     if (Number.isNaN(num) || num < 0) return;
     setDetail((prev) => ({
       ...prev,
@@ -319,9 +320,9 @@ export const BalanceGeneralModule: React.FC<BalanceGeneralModuleProps> = ({
     setNcaCategory(defaultCat);
     setNcaName('');
     setNcaDesc('');
-    setNcaDate(detail.balanceDate || new Date().toISOString().split('T')[0]);
-    setNcaValue(0);
-    setNcaLocation(dossier.business.businessAddress);
+    setNcaDate(detail.balanceDate || '');
+    setNcaValue('');
+    setNcaLocation(dossier.business.businessAddress || '');
     setNcaDoc('');
     setNcaStatus('Verificado por el analista');
     setNcaObs('');
@@ -334,7 +335,7 @@ export const BalanceGeneralModule: React.FC<BalanceGeneralModuleProps> = ({
     setNcaName(item.name);
     setNcaDesc(item.description);
     setNcaDate(item.acquisitionDate);
-    setNcaValue(item.estimatedValue);
+    setNcaValue(item.estimatedValue === 0 ? '' : String(item.estimatedValue));
     setNcaLocation(item.location);
     setNcaDoc(item.supportDocument);
     setNcaStatus(item.verificationStatus);
@@ -344,7 +345,8 @@ export const BalanceGeneralModule: React.FC<BalanceGeneralModuleProps> = ({
 
   const handleSaveFixedAsset = (e: React.FormEvent) => {
     e.preventDefault();
-    if (ncaValue < 0 || Number.isNaN(ncaValue)) {
+    const parsedNcaValue = ncaValue === '' ? 0 : Number(ncaValue);
+    if (parsedNcaValue < 0 || Number.isNaN(parsedNcaValue)) {
       notify('No se permiten valores estimados negativos.', 'error');
       return;
     }
@@ -359,7 +361,7 @@ export const BalanceGeneralModule: React.FC<BalanceGeneralModuleProps> = ({
                 name: ncaName.trim() || ncaCategory,
                 description: ncaDesc.trim(),
                 acquisitionDate: ncaDate,
-                estimatedValue: Math.max(0, Number(ncaValue)),
+                estimatedValue: Math.max(0, parsedNcaValue),
                 location: ncaLocation.trim(),
                 supportDocument: ncaDoc.trim(),
                 verificationStatus: ncaStatus,
@@ -376,7 +378,7 @@ export const BalanceGeneralModule: React.FC<BalanceGeneralModuleProps> = ({
         name: ncaName.trim() || ncaCategory,
         description: ncaDesc.trim(),
         acquisitionDate: ncaDate,
-        estimatedValue: Math.max(0, Number(ncaValue)),
+        estimatedValue: Math.max(0, parsedNcaValue),
         location: ncaLocation.trim(),
         supportDocument: ncaDoc.trim() || 'Verificación física',
         verificationStatus: ncaStatus,
@@ -395,10 +397,10 @@ export const BalanceGeneralModule: React.FC<BalanceGeneralModuleProps> = ({
     setObTermType(term);
     setObSubCat(term === 'corriente' ? 'Préstamos de corto plazo' : 'Préstamos de largo plazo');
     setObEntity('');
-    setObBalance(0);
-    setObInstallment(0);
-    setObPendingCount(term === 'corriente' ? 6 : 24);
-    setObDueDate(new Date().toISOString().split('T')[0]);
+    setObBalance('');
+    setObInstallment('');
+    setObPendingCount('');
+    setObDueDate('');
     setObObs('');
     setObModalOpen(true);
   };
@@ -409,9 +411,9 @@ export const BalanceGeneralModule: React.FC<BalanceGeneralModuleProps> = ({
     setObTermType(term);
     setObSubCat(ob.subCategory || (term === 'corriente' ? 'Préstamos de corto plazo' : 'Préstamos de largo plazo'));
     setObEntity(ob.entityName);
-    setObBalance(ob.currentBalance);
-    setObInstallment(ob.monthlyInstallment);
-    setObPendingCount(ob.pendingInstallments);
+    setObBalance(ob.currentBalance === 0 ? '' : String(ob.currentBalance));
+    setObInstallment(ob.monthlyInstallment === 0 ? '' : String(ob.monthlyInstallment));
+    setObPendingCount(ob.pendingInstallments === 0 ? '' : String(ob.pendingInstallments));
     setObDueDate(ob.dueDate);
     setObObs(ob.observations || '');
     setObModalOpen(true);
@@ -420,7 +422,17 @@ export const BalanceGeneralModule: React.FC<BalanceGeneralModuleProps> = ({
   const handleSaveObligationModal = (e: React.FormEvent) => {
     e.preventDefault();
     if (!obEntity.trim()) return;
-    if (obBalance < 0 || obInstallment < 0 || obPendingCount < 0) {
+    const parsedBalance = obBalance === '' ? 0 : Number(obBalance);
+    const parsedInstallment = obInstallment === '' ? 0 : Number(obInstallment);
+    const parsedPending = obPendingCount === '' ? 0 : Number(obPendingCount);
+    if (
+      parsedBalance < 0 ||
+      parsedInstallment < 0 ||
+      parsedPending < 0 ||
+      Number.isNaN(parsedBalance) ||
+      Number.isNaN(parsedInstallment) ||
+      Number.isNaN(parsedPending)
+    ) {
       notify('Los montos y cuotas no pueden ser negativos.', 'error');
       return;
     }
@@ -434,9 +446,9 @@ export const BalanceGeneralModule: React.FC<BalanceGeneralModuleProps> = ({
                 termType: obTermType,
                 subCategory: obSubCat,
                 creditType: obSubCat,
-                currentBalance: Math.max(0, Number(obBalance)),
-                monthlyInstallment: Math.max(0, Number(obInstallment)),
-                pendingInstallments: Math.max(0, Number(obPendingCount)),
+                currentBalance: Math.max(0, parsedBalance),
+                monthlyInstallment: Math.max(0, parsedInstallment),
+                pendingInstallments: Math.max(0, parsedPending),
                 dueDate: obDueDate,
                 observations: obObs.trim() || undefined
               }
@@ -451,12 +463,12 @@ export const BalanceGeneralModule: React.FC<BalanceGeneralModuleProps> = ({
         creditType: obSubCat,
         termType: obTermType,
         subCategory: obSubCat,
-        originalAmount: Math.max(0, Number(obBalance)),
-        currentBalance: Math.max(0, Number(obBalance)),
-        monthlyInstallment: Math.max(0, Number(obInstallment)),
-        totalInstallments: Math.max(1, Number(obPendingCount)),
+        originalAmount: Math.max(0, parsedBalance),
+        currentBalance: Math.max(0, parsedBalance),
+        monthlyInstallment: Math.max(0, parsedInstallment),
+        totalInstallments: Math.max(1, parsedPending || 1),
         paidInstallments: 0,
-        pendingInstallments: Math.max(0, Number(obPendingCount)),
+        pendingInstallments: Math.max(0, parsedPending),
         dueDate: obDueDate,
         status: 'Al día',
         observations: obObs.trim() || undefined
@@ -485,7 +497,7 @@ export const BalanceGeneralModule: React.FC<BalanceGeneralModuleProps> = ({
       }
     }));
     setEqName('');
-    setEqAmount(0);
+    setEqAmount('');
     setEqObs('');
     setEqModalOpen(false);
     notify(`Cuenta patrimonial "${item.name}" agregada.`);
@@ -715,21 +727,21 @@ export const BalanceGeneralModule: React.FC<BalanceGeneralModuleProps> = ({
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
           <div className="p-3 rounded-md bg-[#F7F8FA] border border-[#E2E6EC]">
             <span className="text-[11px] text-[#5B6573] block">Razón social / Negocio</span>
-            <strong className="text-[#121212] font-semibold block truncate">{dossier.business.businessName}</strong>
+            <strong className="text-[#121212] font-semibold block truncate">{dossier.business.businessName || '—'}</strong>
           </div>
           <div className="p-3 rounded-md bg-[#F7F8FA] border border-[#E2E6EC]">
             <span className="text-[11px] text-[#5B6573] block">Solicitante</span>
-            <strong className="text-[#121212] font-semibold block truncate">{dossier.personal.fullName}</strong>
+            <strong className="text-[#121212] font-semibold block truncate">{dossier.personal.fullName || '—'}</strong>
           </div>
           <div className="p-3 rounded-md bg-[#F7F8FA] border border-[#E2E6EC]">
             <span className="text-[11px] text-[#5B6573] block">Documento (DNI / RUC)</span>
             <strong className="text-[#121212] font-mono font-semibold block">
-              {dossier.personal.documentType} {dossier.personal.documentNumber}
+              {dossier.personal.documentNumber ? `${dossier.personal.documentType} ${dossier.personal.documentNumber}` : '—'}
             </strong>
           </div>
           <div className="p-3 rounded-md bg-[#F7F8FA] border border-[#E2E6EC]">
             <span className="text-[11px] text-[#5B6573] block">Actividad económica</span>
-            <strong className="text-[#121212] font-semibold block truncate">{dossier.business.activityType}</strong>
+            <strong className="text-[#121212] font-semibold block truncate">{dossier.business.activityType || '—'}</strong>
           </div>
         </div>
 
@@ -756,7 +768,9 @@ export const BalanceGeneralModule: React.FC<BalanceGeneralModuleProps> = ({
           </div>
           <div>
             <label className="block text-[11px] font-medium text-[#5B6573] mb-1">Moneda del estado</label>
-            <input type="text" readOnly value="Soles Peruanos (S/)" className={`${inputClass} text-[#4A5568]`} />
+            <div className="w-full px-3 py-2 rounded-md bg-[#F7F8FA] border border-[#E2E6EC] text-xs font-medium text-[#4A5568]">
+              Soles Peruanos (S/)
+            </div>
           </div>
           <div className="flex items-end">
             <button
@@ -902,7 +916,7 @@ export const BalanceGeneralModule: React.FC<BalanceGeneralModuleProps> = ({
                           )}
                         </div>
                         <p className="text-[11px] text-[#5B6573] mt-0.5">
-                          {acc.description || acc.category} · Doc: {acc.supportDocument || 'Sin documento'} · {acc.recordedDate}
+                          {acc.description || acc.category} · Doc: {acc.supportDocument || 'Sin documento'}{acc.recordedDate ? ` · ${acc.recordedDate}` : ''}
                         </p>
                       </div>
 
@@ -932,7 +946,7 @@ export const BalanceGeneralModule: React.FC<BalanceGeneralModuleProps> = ({
                                 min={0}
                                 step="0.01"
                                 disabled={Boolean(viewingSnapshot)}
-                                value={acc.amount}
+                                value={acc.amount === 0 ? '' : acc.amount}
                                 onChange={(e) => handleInlineCAValue(acc.id, e.target.value)}
                                 className="w-full pl-7 pr-2.5 py-1.5 rounded-md bg-[#F7F8FA] border border-[#D1D5DB] text-right font-mono font-semibold text-xs text-[#121212] tabular-nums focus:outline-none focus:bg-white focus:border-[#004481]"
                               />
@@ -1263,7 +1277,7 @@ export const BalanceGeneralModule: React.FC<BalanceGeneralModuleProps> = ({
                   type="number"
                   step="0.01"
                   disabled={Boolean(viewingSnapshot)}
-                  value={activeEquity.contributedCapital}
+                  value={activeEquity.contributedCapital === 0 ? '' : activeEquity.contributedCapital}
                   onChange={(e) =>
                     setDetail((prev) => ({
                       ...prev,
@@ -1279,7 +1293,7 @@ export const BalanceGeneralModule: React.FC<BalanceGeneralModuleProps> = ({
                   type="number"
                   step="0.01"
                   disabled={Boolean(viewingSnapshot)}
-                  value={activeEquity.retainedEarnings}
+                  value={activeEquity.retainedEarnings === 0 ? '' : activeEquity.retainedEarnings}
                   onChange={(e) =>
                     setDetail((prev) => ({
                       ...prev,
@@ -1295,7 +1309,7 @@ export const BalanceGeneralModule: React.FC<BalanceGeneralModuleProps> = ({
                   type="number"
                   step="0.01"
                   disabled={Boolean(viewingSnapshot)}
-                  value={activeEquity.periodResult}
+                  value={activeEquity.periodResult === 0 ? '' : activeEquity.periodResult}
                   onChange={(e) =>
                     setDetail((prev) => ({
                       ...prev,
@@ -1563,7 +1577,6 @@ export const BalanceGeneralModule: React.FC<BalanceGeneralModuleProps> = ({
                     required
                     value={caName}
                     onChange={(e) => setCaName(e.target.value)}
-                    placeholder="Ej. Cuenta Yape Negocio / Caja Chica"
                     className={inputClass}
                   />
                 </div>
@@ -1575,7 +1588,7 @@ export const BalanceGeneralModule: React.FC<BalanceGeneralModuleProps> = ({
                     step="0.01"
                     required
                     value={caAmount}
-                    onChange={(e) => setCaAmount(Math.max(0, Number(e.target.value)))}
+                    onChange={(e) => setCaAmount(e.target.value)}
                     className={numInputClass}
                   />
                 </div>
@@ -1589,7 +1602,6 @@ export const BalanceGeneralModule: React.FC<BalanceGeneralModuleProps> = ({
                     type="text"
                     value={caDoc}
                     onChange={(e) => setCaDoc(e.target.value)}
-                    placeholder="Ej. Voucher, estado de cuenta"
                     className={inputClass}
                   />
                 </div>
@@ -1661,7 +1673,6 @@ export const BalanceGeneralModule: React.FC<BalanceGeneralModuleProps> = ({
                     required
                     value={ncaName}
                     onChange={(e) => setNcaName(e.target.value)}
-                    placeholder="Ej. Congeladora horizontal 420L"
                     className={inputClass}
                   />
                 </div>
@@ -1673,7 +1684,7 @@ export const BalanceGeneralModule: React.FC<BalanceGeneralModuleProps> = ({
                     step="0.01"
                     required
                     value={ncaValue}
-                    onChange={(e) => setNcaValue(Math.max(0, Number(e.target.value)))}
+                    onChange={(e) => setNcaValue(e.target.value)}
                     className={numInputClass}
                   />
                 </div>
@@ -1691,7 +1702,6 @@ export const BalanceGeneralModule: React.FC<BalanceGeneralModuleProps> = ({
                     type="text"
                     value={ncaDoc}
                     onChange={(e) => setNcaDoc(e.target.value)}
-                    placeholder="Boleta, tarjeta propiedad, título..."
                     className={inputClass}
                   />
                 </div>
@@ -1747,7 +1757,6 @@ export const BalanceGeneralModule: React.FC<BalanceGeneralModuleProps> = ({
                     required
                     value={obEntity}
                     onChange={(e) => setObEntity(e.target.value)}
-                    placeholder="Ej. Caja Huancayo / Proveedor"
                     className={inputClass}
                   />
                 </div>
@@ -1771,7 +1780,7 @@ export const BalanceGeneralModule: React.FC<BalanceGeneralModuleProps> = ({
                     step="0.01"
                     required
                     value={obBalance}
-                    onChange={(e) => setObBalance(Math.max(0, Number(e.target.value)))}
+                    onChange={(e) => setObBalance(e.target.value)}
                     className={numInputClass}
                   />
                 </div>
@@ -1782,7 +1791,7 @@ export const BalanceGeneralModule: React.FC<BalanceGeneralModuleProps> = ({
                     min={0}
                     step="0.01"
                     value={obInstallment}
-                    onChange={(e) => setObInstallment(Math.max(0, Number(e.target.value)))}
+                    onChange={(e) => setObInstallment(e.target.value)}
                     className={numInputClass}
                   />
                 </div>
@@ -1792,7 +1801,7 @@ export const BalanceGeneralModule: React.FC<BalanceGeneralModuleProps> = ({
                     type="number"
                     min={0}
                     value={obPendingCount}
-                    onChange={(e) => setObPendingCount(Math.max(0, Number(e.target.value)))}
+                    onChange={(e) => setObPendingCount(e.target.value)}
                     className={numInputClass}
                   />
                 </div>
@@ -1838,7 +1847,6 @@ export const BalanceGeneralModule: React.FC<BalanceGeneralModuleProps> = ({
                 required
                 value={eqName}
                 onChange={(e) => setEqName(e.target.value)}
-                placeholder="Ej. Reservas legales / Aporte adicional"
                 className={inputClass}
               />
             </div>
@@ -1848,7 +1856,7 @@ export const BalanceGeneralModule: React.FC<BalanceGeneralModuleProps> = ({
                 type="number"
                 step="0.01"
                 value={eqAmount}
-                onChange={(e) => setEqAmount(Number(e.target.value) || 0)}
+                onChange={(e) => setEqAmount(e.target.value)}
                 className={numInputClass}
               />
             </div>
@@ -1899,7 +1907,6 @@ export const BalanceGeneralModule: React.FC<BalanceGeneralModuleProps> = ({
                 required
                 value={obsNote}
                 onChange={(e) => setObsNote(e.target.value)}
-                placeholder="Detalle de contraste patrimonial, comprobantes pendientes..."
                 className={inputClass}
               />
             </div>

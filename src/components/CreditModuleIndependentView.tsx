@@ -20,8 +20,10 @@ import {
   FileText,
   AlertTriangle,
   ShieldCheck,
-  Eye
+  Eye,
+  RotateCcw
 } from 'lucide-react';
+import { DRAFT_DOSSIER_ID } from '../context/EvaluaContext';
 import { BalanceGeneralModule } from './BalanceGeneralModule';
 import { InventoryModule } from './InventoryModule';
 import {
@@ -76,7 +78,9 @@ const MODULE_META = [
 export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewProps> = ({ moduleId }) => {
   const {
     dossiers,
-    selectedDossierId,
+    draftDossier,
+    resetDraftDossier,
+    commitDraftToDossier,
     setSelectedDossierId,
     setActiveTab,
     navigateTo,
@@ -92,11 +96,21 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
     activeSubSection
   } = useEvalua();
 
-  const activeDossier = dossiers.find((d) => d.id === selectedDossierId) || dossiers[0];
+  const [editingDossierId, setEditingDossierId] = useState<string>('');
+  const activeDossier = editingDossierId
+    ? dossiers.find((d) => d.id === editingDossierId) || draftDossier
+    : draftDossier;
+  const isDraftMode = activeDossier.id === DRAFT_DOSSIER_ID;
+
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
+  const [showValidation, setShowValidation] = useState(false);
+  const [resetCounter, setResetCounter] = useState(0);
   const [step7Tab, setStep7Tab] = useState<'inventario' | 'documentos'>(
     activeSubSection === 'doc-control' ? 'documentos' : 'inventario'
   );
+
+  const toNumStr = (n?: number | null) => (n && n !== 0 ? String(n) : '');
+  const toNum = (v: string | number) => Math.max(0, Number(v) || 0);
 
   // Step 1 state (Personal)
   const [personalForm, setPersonalForm] = useState({
@@ -107,7 +121,7 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
     documentNumber: '',
     birthDate: '',
     maritalStatus: 'Soltero(a)' as MaritalStatus,
-    dependentsCount: 0,
+    dependentsCount: '',
     homeAddress: '',
     district: '',
     province: '',
@@ -122,10 +136,10 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
     activityType: '',
     sector: 'Comercio' as BusinessSector,
     businessAddress: '',
-    operatingTimeYears: 0,
-    operatingTimeMonths: 0,
+    operatingTimeYears: '',
+    operatingTimeMonths: '',
     businessType: 'Propio' as 'Propio' | 'Alquilado' | 'Familiar' | 'Puesto de Mercado' | 'Ambulatorio' | 'Otro',
-    employeesCount: 0,
+    employeesCount: '',
     formality: 'Formal (RUC 10 / 20)' as FormalityType,
     activityDescription: ''
   });
@@ -139,57 +153,57 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
 
   // Step 3 state (Credit Terms)
   const [termsForm, setTermsForm] = useState({
-    creditProduct: 'Microcrédito Capital de Trabajo',
-    requestedAmount: 0,
-    termMonths: 12,
+    creditProduct: '',
+    requestedAmount: '',
+    termMonths: '',
     paymentFrequency: 'Mensual' as PaymentFrequency,
     estimatedPaymentDate: '',
     destination: 'Capital de trabajo' as CreditDestination,
     destinationDescription: '',
-    proposedInstallment: 0
+    proposedInstallment: ''
   });
 
   // Step 4 state (Income, Cost of Sales, Business Expenses, Family Expenses)
   const [econForm, setEconForm] = useState({
-    monthlySales: 0,
-    otherBusinessIncome: 0,
-    salaryIncome: 0,
-    feesIncome: 0,
-    rentalIncome: 0,
-    otherPersonalIncome: 0,
-    merchandisePurchases: 0,
-    rawMaterials: 0,
-    freightCost: 0,
-    transportSalesCost: 0,
-    otherSalesCosts: 0,
-    rent: 0,
-    utilities: 0,
-    internetPhone: 0,
-    payroll: 0,
-    transportBusiness: 0,
-    maintenance: 0,
-    advertising: 0,
-    commissions: 0,
-    otherBusinessExpenses: 0,
-    food: 0,
-    housing: 0,
-    education: 0,
-    health: 0,
-    transport: 0,
-    utilitiesFamily: 0,
-    communication: 0,
-    otherFamilyExpenses: 0
+    monthlySales: '',
+    otherBusinessIncome: '',
+    salaryIncome: '',
+    feesIncome: '',
+    rentalIncome: '',
+    otherPersonalIncome: '',
+    merchandisePurchases: '',
+    rawMaterials: '',
+    freightCost: '',
+    transportSalesCost: '',
+    otherSalesCosts: '',
+    rent: '',
+    utilities: '',
+    internetPhone: '',
+    payroll: '',
+    transportBusiness: '',
+    maintenance: '',
+    advertising: '',
+    commissions: '',
+    otherBusinessExpenses: '',
+    food: '',
+    housing: '',
+    education: '',
+    health: '',
+    transport: '',
+    utilitiesFamily: '',
+    communication: '',
+    otherFamilyExpenses: ''
   });
 
   // Step 6 state (New Obligation)
   const [newObligation, setNewObligation] = useState({
     entityName: '',
     creditType: 'Microempresa',
-    originalAmount: 0,
-    currentBalance: 0,
-    monthlyInstallment: 0,
-    totalInstallments: 12,
-    paidInstallments: 0,
+    originalAmount: '',
+    currentBalance: '',
+    monthlyInstallment: '',
+    totalInstallments: '',
+    paidInstallments: '',
     status: 'Al día' as FinancialObligation['status']
   });
 
@@ -213,7 +227,7 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
 
   // Sync forms when activeDossier changes
   useEffect(() => {
-    if (!activeDossier) return;
+    setShowValidation(false);
     setPersonalForm({
       firstNames: activeDossier.personal.firstNames,
       paternalSurname: activeDossier.personal.paternalSurname,
@@ -222,7 +236,7 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
       documentNumber: activeDossier.personal.documentNumber,
       birthDate: activeDossier.personal.birthDate,
       maritalStatus: activeDossier.personal.maritalStatus,
-      dependentsCount: activeDossier.personal.dependentsCount,
+      dependentsCount: toNumStr(activeDossier.personal.dependentsCount),
       homeAddress: activeDossier.personal.homeAddress,
       district: activeDossier.personal.district,
       province: activeDossier.personal.province,
@@ -230,48 +244,68 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
       phone: activeDossier.personal.phone,
       email: activeDossier.personal.email
     });
-    setBusinessForm({ ...activeDossier.business });
+    setBusinessForm({
+      businessName: activeDossier.business.businessName,
+      activityType: activeDossier.business.activityType,
+      sector: activeDossier.business.sector,
+      businessAddress: activeDossier.business.businessAddress,
+      operatingTimeYears: toNumStr(activeDossier.business.operatingTimeYears),
+      operatingTimeMonths: toNumStr(activeDossier.business.operatingTimeMonths),
+      businessType: activeDossier.business.businessType,
+      employeesCount: toNumStr(activeDossier.business.employeesCount),
+      formality: activeDossier.business.formality,
+      activityDescription: activeDossier.business.activityDescription
+    });
     setVisitForm({
-      visitDate: activeDossier.visitVerification?.visitDate || new Date().toISOString().split('T')[0],
-      addressVisited: activeDossier.visitVerification?.addressVisited || activeDossier.business.businessAddress,
-      personContacted: activeDossier.visitVerification?.personContacted || activeDossier.personal.fullName,
+      visitDate: activeDossier.visitVerification?.visitDate || '',
+      addressVisited: activeDossier.visitVerification?.addressVisited || '',
+      personContacted: activeDossier.visitVerification?.personContacted || '',
       informationVerified: activeDossier.visitVerification?.informationVerified || '',
       observations: activeDossier.visitVerification?.observations || ''
     });
-    setTermsForm({ ...activeDossier.terms });
+    setTermsForm({
+      creditProduct: activeDossier.terms.creditProduct,
+      requestedAmount: toNumStr(activeDossier.terms.requestedAmount),
+      termMonths: toNumStr(activeDossier.terms.termMonths),
+      paymentFrequency: activeDossier.terms.paymentFrequency,
+      estimatedPaymentDate: activeDossier.terms.estimatedPaymentDate,
+      destination: activeDossier.terms.destination,
+      destinationDescription: activeDossier.terms.destinationDescription,
+      proposedInstallment: toNumStr(activeDossier.terms.proposedInstallment)
+    });
     setEconForm({
-      monthlySales: activeDossier.income.monthlySales,
-      otherBusinessIncome: activeDossier.income.otherBusinessIncome,
-      salaryIncome: activeDossier.income.salaryIncome,
-      feesIncome: activeDossier.income.feesIncome,
-      rentalIncome: activeDossier.income.rentalIncome,
-      otherPersonalIncome: activeDossier.income.otherPersonalIncome,
-      merchandisePurchases: activeDossier.costOfSales.merchandisePurchases,
-      rawMaterials: activeDossier.costOfSales.rawMaterials,
-      freightCost: activeDossier.costOfSales.freightCost,
-      transportSalesCost: activeDossier.costOfSales.transportSalesCost,
-      otherSalesCosts: activeDossier.costOfSales.otherSalesCosts,
-      rent: activeDossier.businessExpenses.rent,
-      utilities: activeDossier.businessExpenses.utilities,
-      internetPhone: activeDossier.businessExpenses.internetPhone,
-      payroll: activeDossier.businessExpenses.payroll,
-      transportBusiness: activeDossier.businessExpenses.transportBusiness,
-      maintenance: activeDossier.businessExpenses.maintenance,
-      advertising: activeDossier.businessExpenses.advertising,
-      commissions: activeDossier.businessExpenses.commissions,
-      otherBusinessExpenses: activeDossier.businessExpenses.otherBusinessExpenses,
-      food: activeDossier.familyExpenses.food,
-      housing: activeDossier.familyExpenses.housing,
-      education: activeDossier.familyExpenses.education,
-      health: activeDossier.familyExpenses.health,
-      transport: activeDossier.familyExpenses.transport,
-      utilitiesFamily: activeDossier.familyExpenses.utilitiesFamily,
-      communication: activeDossier.familyExpenses.communication,
-      otherFamilyExpenses: activeDossier.familyExpenses.otherFamilyExpenses
+      monthlySales: toNumStr(activeDossier.income.monthlySales),
+      otherBusinessIncome: toNumStr(activeDossier.income.otherBusinessIncome),
+      salaryIncome: toNumStr(activeDossier.income.salaryIncome),
+      feesIncome: toNumStr(activeDossier.income.feesIncome),
+      rentalIncome: toNumStr(activeDossier.income.rentalIncome),
+      otherPersonalIncome: toNumStr(activeDossier.income.otherPersonalIncome),
+      merchandisePurchases: toNumStr(activeDossier.costOfSales.merchandisePurchases),
+      rawMaterials: toNumStr(activeDossier.costOfSales.rawMaterials),
+      freightCost: toNumStr(activeDossier.costOfSales.freightCost),
+      transportSalesCost: toNumStr(activeDossier.costOfSales.transportSalesCost),
+      otherSalesCosts: toNumStr(activeDossier.costOfSales.otherSalesCosts),
+      rent: toNumStr(activeDossier.businessExpenses.rent),
+      utilities: toNumStr(activeDossier.businessExpenses.utilities),
+      internetPhone: toNumStr(activeDossier.businessExpenses.internetPhone),
+      payroll: toNumStr(activeDossier.businessExpenses.payroll),
+      transportBusiness: toNumStr(activeDossier.businessExpenses.transportBusiness),
+      maintenance: toNumStr(activeDossier.businessExpenses.maintenance),
+      advertising: toNumStr(activeDossier.businessExpenses.advertising),
+      commissions: toNumStr(activeDossier.businessExpenses.commissions),
+      otherBusinessExpenses: toNumStr(activeDossier.businessExpenses.otherBusinessExpenses),
+      food: toNumStr(activeDossier.familyExpenses.food),
+      housing: toNumStr(activeDossier.familyExpenses.housing),
+      education: toNumStr(activeDossier.familyExpenses.education),
+      health: toNumStr(activeDossier.familyExpenses.health),
+      transport: toNumStr(activeDossier.familyExpenses.transport),
+      utilitiesFamily: toNumStr(activeDossier.familyExpenses.utilitiesFamily),
+      communication: toNumStr(activeDossier.familyExpenses.communication),
+      otherFamilyExpenses: toNumStr(activeDossier.familyExpenses.otherFamilyExpenses)
     });
     setQualForm({ ...activeDossier.qualitative });
     setNextStatus(activeDossier.status);
-  }, [activeDossier?.id]);
+  }, [activeDossier.id]);
 
   useEffect(() => {
     if (activeSubSection === 'doc-control') {
@@ -321,49 +355,49 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
   const recalculateFinancialBundle = (
     customEcon = econForm,
     customBal = activeDossier.balanceSheet,
-    customInstallment = termsForm.proposedInstallment,
+    customInstallment = toNum(termsForm.proposedInstallment),
     customObligations = activeDossier.obligations
   ) => {
     const income = calculateIncomeTotals(
-      customEcon.monthlySales,
-      customEcon.otherBusinessIncome,
-      customEcon.salaryIncome,
-      customEcon.feesIncome,
-      customEcon.rentalIncome,
-      customEcon.otherPersonalIncome
+      toNum(customEcon.monthlySales),
+      toNum(customEcon.otherBusinessIncome),
+      toNum(customEcon.salaryIncome),
+      toNum(customEcon.feesIncome),
+      toNum(customEcon.rentalIncome),
+      toNum(customEcon.otherPersonalIncome)
     );
     const costOfSales = calculateCostOfSales(
-      customEcon.monthlySales,
-      customEcon.merchandisePurchases,
-      customEcon.rawMaterials,
-      customEcon.freightCost,
-      customEcon.transportSalesCost,
-      customEcon.otherSalesCosts
+      toNum(customEcon.monthlySales),
+      toNum(customEcon.merchandisePurchases),
+      toNum(customEcon.rawMaterials),
+      toNum(customEcon.freightCost),
+      toNum(customEcon.transportSalesCost),
+      toNum(customEcon.otherSalesCosts)
     );
     const businessExpenses = calculateBusinessExpenses(
       costOfSales.grossProfit,
-      customEcon.rent,
-      customEcon.utilities,
-      customEcon.internetPhone,
-      customEcon.payroll,
-      customEcon.transportBusiness,
-      customEcon.maintenance,
-      customEcon.advertising,
-      customEcon.commissions,
-      customEcon.otherBusinessExpenses
+      toNum(customEcon.rent),
+      toNum(customEcon.utilities),
+      toNum(customEcon.internetPhone),
+      toNum(customEcon.payroll),
+      toNum(customEcon.transportBusiness),
+      toNum(customEcon.maintenance),
+      toNum(customEcon.advertising),
+      toNum(customEcon.commissions),
+      toNum(customEcon.otherBusinessExpenses)
     );
     const familyExpenses = calculateFamilyExpenses(
-      customEcon.food,
-      customEcon.housing,
-      customEcon.education,
-      customEcon.health,
-      customEcon.transport,
-      customEcon.utilitiesFamily,
-      customEcon.communication,
-      customEcon.otherFamilyExpenses
+      toNum(customEcon.food),
+      toNum(customEcon.housing),
+      toNum(customEcon.education),
+      toNum(customEcon.health),
+      toNum(customEcon.transport),
+      toNum(customEcon.utilitiesFamily),
+      toNum(customEcon.communication),
+      toNum(customEcon.otherFamilyExpenses)
     );
     const totalOblig = calculateTotalObligations(customObligations);
-    const otherIncomeTotal = customEcon.otherBusinessIncome + income.totalPersonalIncome;
+    const otherIncomeTotal = toNum(customEcon.otherBusinessIncome) + income.totalPersonalIncome;
     const incomeStatement = calculateIncomeStatement(
       income.monthlySales,
       costOfSales.totalCostOfSales,
@@ -395,7 +429,7 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
     const cashFlow = calculateCashFlow(
       income.monthlySales,
       income.salaryIncome,
-      customEcon.otherBusinessIncome + income.feesIncome + income.rentalIncome + income.otherPersonalIncome,
+      toNum(customEcon.otherBusinessIncome) + income.feesIncome + income.rentalIncome + income.otherPersonalIncome,
       0,
       costOfSales.totalCostOfSales,
       businessExpenses.totalBusinessExpenses,
@@ -437,11 +471,119 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
   // Live preview objects for Steps 4 & 5
   const liveBundle = recalculateFinancialBundle();
 
+  const handleClearAllFields = () => {
+    setEditingDossierId('');
+    resetDraftDossier();
+    setResetCounter((c) => c + 1);
+    setShowValidation(false);
+    setPersonalForm({
+      firstNames: '',
+      paternalSurname: '',
+      maternalSurname: '',
+      documentType: 'DNI',
+      documentNumber: '',
+      birthDate: '',
+      maritalStatus: 'Soltero(a)',
+      dependentsCount: '',
+      homeAddress: '',
+      district: '',
+      province: '',
+      department: '',
+      phone: '',
+      email: ''
+    });
+    setBusinessForm({
+      businessName: '',
+      activityType: '',
+      sector: 'Comercio',
+      businessAddress: '',
+      operatingTimeYears: '',
+      operatingTimeMonths: '',
+      businessType: 'Propio',
+      employeesCount: '',
+      formality: 'Formal (RUC 10 / 20)',
+      activityDescription: ''
+    });
+    setVisitForm({
+      visitDate: '',
+      addressVisited: '',
+      personContacted: '',
+      informationVerified: '',
+      observations: ''
+    });
+    setTermsForm({
+      creditProduct: '',
+      requestedAmount: '',
+      termMonths: '',
+      paymentFrequency: 'Mensual',
+      estimatedPaymentDate: '',
+      destination: 'Capital de trabajo',
+      destinationDescription: '',
+      proposedInstallment: ''
+    });
+    setEconForm({
+      monthlySales: '',
+      otherBusinessIncome: '',
+      salaryIncome: '',
+      feesIncome: '',
+      rentalIncome: '',
+      otherPersonalIncome: '',
+      merchandisePurchases: '',
+      rawMaterials: '',
+      freightCost: '',
+      transportSalesCost: '',
+      otherSalesCosts: '',
+      rent: '',
+      utilities: '',
+      internetPhone: '',
+      payroll: '',
+      transportBusiness: '',
+      maintenance: '',
+      advertising: '',
+      commissions: '',
+      otherBusinessExpenses: '',
+      food: '',
+      housing: '',
+      education: '',
+      health: '',
+      transport: '',
+      utilitiesFamily: '',
+      communication: '',
+      otherFamilyExpenses: ''
+    });
+    setQualForm({
+      activityExperience: '',
+      businessStability: '',
+      businessOrganization: '',
+      referencesSummary: '',
+      visitSummary: '',
+      analystComments: '',
+      analystConclusion: '',
+      finalObservations: ''
+    });
+    setNextStatus('en_evaluacion');
+    setNewObligation({
+      entityName: '',
+      creditType: 'Microempresa',
+      originalAmount: '',
+      currentBalance: '',
+      monthlyInstallment: '',
+      totalInstallments: '',
+      paidInstallments: '',
+      status: 'Al día'
+    });
+    setNewDocName('');
+    setStatusObs('');
+    notifySaved('Todos los campos han sido limpiados.');
+  };
+
   const handleSaveStep1 = (goNext = false) => {
+    setShowValidation(true);
     const fullName = `${personalForm.firstNames} ${personalForm.paternalSurname} ${personalForm.maternalSurname}`.trim();
     updateDossier(activeDossier.id, {
       personal: {
         ...personalForm,
+        dependentsCount: toNum(personalForm.dependentsCount),
         fullName: fullName || activeDossier.personal.fullName,
         age: calculateAge(personalForm.birthDate) || activeDossier.personal.age
       }
@@ -451,7 +593,15 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
   };
 
   const handleSaveStep2 = (goNext = false) => {
-    updateDossier(activeDossier.id, { business: { ...businessForm } });
+    setShowValidation(true);
+    updateDossier(activeDossier.id, {
+      business: {
+        ...businessForm,
+        operatingTimeYears: toNum(businessForm.operatingTimeYears),
+        operatingTimeMonths: toNum(businessForm.operatingTimeMonths),
+        employeesCount: toNum(businessForm.employeesCount)
+      }
+    });
     updateDossierVisit(activeDossier.id, {
       ...visitForm,
       verifiedBy: currentUser?.name || 'Asesor asignado'
@@ -461,9 +611,16 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
   };
 
   const handleSaveStep3 = (goNext = false) => {
-    const bundle = recalculateFinancialBundle(econForm, activeDossier.balanceSheet, termsForm.proposedInstallment);
+    setShowValidation(true);
+    const parsedInstallment = toNum(termsForm.proposedInstallment);
+    const bundle = recalculateFinancialBundle(econForm, activeDossier.balanceSheet, parsedInstallment);
     updateDossier(activeDossier.id, {
-      terms: { ...termsForm },
+      terms: {
+        ...termsForm,
+        requestedAmount: toNum(termsForm.requestedAmount),
+        termMonths: toNum(termsForm.termMonths),
+        proposedInstallment: parsedInstallment
+      },
       paymentCapacity: bundle.paymentCapacity,
       ratios: bundle.ratios
     });
@@ -473,7 +630,7 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
   };
 
   const handleSaveStep4 = (goNext = false) => {
-    const bundle = recalculateFinancialBundle(econForm, activeDossier.balanceSheet, termsForm.proposedInstallment);
+    const bundle = recalculateFinancialBundle(econForm, activeDossier.balanceSheet, toNum(termsForm.proposedInstallment));
     updateDossier(activeDossier.id, bundle);
     notifySaved('Ingresos, costos, gastos y Estado de Ganancias y Pérdidas guardados.');
     if (goNext && nextMeta) setActiveTab(nextMeta.id);
@@ -482,24 +639,23 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
   const handleAddObligation = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newObligation.entityName.trim()) return;
+    const totalInst = toNum(newObligation.totalInstallments) || 12;
+    const paidInst = toNum(newObligation.paidInstallments);
     const item: FinancialObligation = {
       id: `obl-${Date.now()}`,
       entityName: newObligation.entityName.trim(),
       creditType: newObligation.creditType,
-      originalAmount: Number(newObligation.originalAmount) || 0,
-      currentBalance: Number(newObligation.currentBalance) || 0,
-      monthlyInstallment: Number(newObligation.monthlyInstallment) || 0,
-      totalInstallments: Number(newObligation.totalInstallments) || 12,
-      paidInstallments: Number(newObligation.paidInstallments) || 0,
-      pendingInstallments: Math.max(
-        0,
-        (Number(newObligation.totalInstallments) || 12) - (Number(newObligation.paidInstallments) || 0)
-      ),
+      originalAmount: toNum(newObligation.originalAmount),
+      currentBalance: toNum(newObligation.currentBalance),
+      monthlyInstallment: toNum(newObligation.monthlyInstallment),
+      totalInstallments: totalInst,
+      paidInstallments: paidInst,
+      pendingInstallments: Math.max(0, totalInst - paidInst),
       dueDate: new Date().toISOString().split('T')[0],
       status: newObligation.status
     };
     const nextObligations = [...activeDossier.obligations, item];
-    const bundle = recalculateFinancialBundle(econForm, activeDossier.balanceSheet, termsForm.proposedInstallment, nextObligations);
+    const bundle = recalculateFinancialBundle(econForm, activeDossier.balanceSheet, toNum(termsForm.proposedInstallment), nextObligations);
     updateDossierObligations(activeDossier.id, nextObligations);
     updateDossier(activeDossier.id, {
       incomeStatement: bundle.incomeStatement,
@@ -510,11 +666,11 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
     setNewObligation({
       entityName: '',
       creditType: 'Microempresa',
-      originalAmount: 0,
-      currentBalance: 0,
-      monthlyInstallment: 0,
-      totalInstallments: 12,
-      paidInstallments: 0,
+      originalAmount: '',
+      currentBalance: '',
+      monthlyInstallment: '',
+      totalInstallments: '',
+      paidInstallments: '',
       status: 'Al día'
     });
     notifySaved('Obligación financiera registrada y capacidad de pago recalculada.');
@@ -522,7 +678,7 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
 
   const handleDeleteObligation = (id: string) => {
     const nextObligations = activeDossier.obligations.filter((o) => o.id !== id);
-    const bundle = recalculateFinancialBundle(econForm, activeDossier.balanceSheet, termsForm.proposedInstallment, nextObligations);
+    const bundle = recalculateFinancialBundle(econForm, activeDossier.balanceSheet, toNum(termsForm.proposedInstallment), nextObligations);
     updateDossierObligations(activeDossier.id, nextObligations);
     updateDossier(activeDossier.id, {
       incomeStatement: bundle.incomeStatement,
@@ -576,6 +732,39 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
   };
 
   const handleSaveStep8 = () => {
+    if (isDraftMode) {
+      const fullName = `${personalForm.firstNames} ${personalForm.paternalSurname} ${personalForm.maternalSurname}`.trim() || 'Nuevo Solicitante';
+      const created = commitDraftToDossier({
+        status: nextStatus,
+        personal: {
+          ...activeDossier.personal,
+          ...personalForm,
+          dependentsCount: toNum(personalForm.dependentsCount),
+          fullName,
+          age: calculateAge(personalForm.birthDate) || activeDossier.personal.age
+        },
+        business: {
+          ...activeDossier.business,
+          ...businessForm,
+          operatingTimeYears: toNum(businessForm.operatingTimeYears),
+          operatingTimeMonths: toNum(businessForm.operatingTimeMonths),
+          employeesCount: toNum(businessForm.employeesCount)
+        },
+        terms: {
+          ...activeDossier.terms,
+          ...termsForm,
+          requestedAmount: toNum(termsForm.requestedAmount),
+          termMonths: toNum(termsForm.termMonths) || 12,
+          proposedInstallment: toNum(termsForm.proposedInstallment)
+        },
+        qualitative: { ...qualForm }
+      });
+      setEditingDossierId(created.id);
+      setStatusObs('');
+      notifySaved(`Expediente ${created.code} registrado con su conclusión técnica.`);
+      return;
+    }
+
     updateDossierQualitative(activeDossier.id, { ...qualForm });
     updateDossierStatus(
       activeDossier.id,
@@ -612,7 +801,9 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
               <div className="flex items-center gap-2 text-xs">
                 <span className="font-bold text-[#004481]">Paso {currentMeta.step} de 8</span>
                 <span className="text-[#CBD5E1]">·</span>
-                <span className="font-mono font-bold text-[#5B6573]">{activeDossier.code}</span>
+                <span className="font-mono font-bold text-[#5B6573]">
+                  {isDraftMode ? 'Nuevo registro' : activeDossier.code}
+                </span>
               </div>
               <h1 className="text-xl sm:text-2xl font-bold text-[#121212] tracking-tight">
                 {currentMeta.title}
@@ -623,10 +814,11 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
 
           <div className="flex flex-wrap items-center gap-2">
             <select
-              value={activeDossier.id}
-              onChange={(e) => setSelectedDossierId(e.target.value)}
+              value={editingDossierId}
+              onChange={(e) => setEditingDossierId(e.target.value)}
               className="px-3 py-2 rounded-md bg-[#F7F8FA] border border-[#D1D5DB] text-xs font-semibold text-[#121212] focus:outline-none focus:bg-white focus:border-[#004481] cursor-pointer max-w-xs"
             >
+              <option value="">Nuevo registro (campos limpios)</option>
               {dossiers.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.code} · {d.personal.fullName}
@@ -635,23 +827,36 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
             </select>
 
             <button
-              onClick={() => openDossierWithTab(activeDossier.id, moduleId)}
+              type="button"
+              onClick={handleClearAllFields}
               className="px-3 py-2 rounded-md border border-[#CBD5E1] bg-white hover:bg-[#F7F8FA] text-[#121212] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <Eye className="w-3.5 h-3.5 text-[#004481]" />
-              <span>Ficha 360°</span>
+              <RotateCcw className="w-3.5 h-3.5 text-[#004481]" />
+              <span>Limpiar campos</span>
             </button>
 
-            <button
-              onClick={() => {
-                setSelectedDossierId(activeDossier.id);
-                setIsPrintModalOpen(true);
-              }}
-              className="px-3 py-2 rounded-md border border-[#CBD5E1] bg-white hover:bg-[#F7F8FA] text-[#121212] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <Printer className="w-3.5 h-3.5 text-[#5B6573]" />
-              <span>Imprimir PDF</span>
-            </button>
+            {!isDraftMode && (
+              <>
+                <button
+                  onClick={() => openDossierWithTab(activeDossier.id, moduleId)}
+                  className="px-3 py-2 rounded-md border border-[#CBD5E1] bg-white hover:bg-[#F7F8FA] text-[#121212] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Eye className="w-3.5 h-3.5 text-[#004481]" />
+                  <span>Ficha 360°</span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    setSelectedDossierId(activeDossier.id);
+                    setIsPrintModalOpen(true);
+                  }}
+                  className="px-3 py-2 rounded-md border border-[#CBD5E1] bg-white hover:bg-[#F7F8FA] text-[#121212] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5 text-[#5B6573]" />
+                  <span>Imprimir PDF</span>
+                </button>
+              </>
+            )}
           </div>
         </div>
 
@@ -705,9 +910,9 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
                 type="text"
                 value={personalForm.firstNames}
                 onChange={(e) => setPersonalForm({ ...personalForm, firstNames: e.target.value })}
-                className={`${inputClass} ${!personalForm.firstNames.trim() ? 'border-[#C81E1E] focus:border-[#C81E1E]' : ''}`}
+                className={`${inputClass} ${showValidation && !personalForm.firstNames.trim() ? 'border-[#C81E1E] focus:border-[#C81E1E]' : ''}`}
               />
-              {!personalForm.firstNames.trim() && (
+              {showValidation && !personalForm.firstNames.trim() && (
                 <p className="text-[11px] text-[#C81E1E] mt-1 font-medium">Ingrese los nombres del solicitante.</p>
               )}
             </div>
@@ -717,9 +922,9 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
                 type="text"
                 value={personalForm.paternalSurname}
                 onChange={(e) => setPersonalForm({ ...personalForm, paternalSurname: e.target.value })}
-                className={`${inputClass} ${!personalForm.paternalSurname.trim() ? 'border-[#C81E1E] focus:border-[#C81E1E]' : ''}`}
+                className={`${inputClass} ${showValidation && !personalForm.paternalSurname.trim() ? 'border-[#C81E1E] focus:border-[#C81E1E]' : ''}`}
               />
-              {!personalForm.paternalSurname.trim() && (
+              {showValidation && !personalForm.paternalSurname.trim() && (
                 <p className="text-[11px] text-[#C81E1E] mt-1 font-medium">Ingrese el apellido paterno.</p>
               )}
             </div>
@@ -792,7 +997,7 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
                 type="number"
                 min={0}
                 value={personalForm.dependentsCount}
-                onChange={(e) => setPersonalForm({ ...personalForm, dependentsCount: Number(e.target.value) })}
+                onChange={(e) => setPersonalForm({ ...personalForm, dependentsCount: e.target.value })}
                 className={inputClass}
               />
             </div>
@@ -890,9 +1095,9 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
                   type="text"
                   value={businessForm.businessName}
                   onChange={(e) => setBusinessForm({ ...businessForm, businessName: e.target.value })}
-                  className={`${inputClass} ${!businessForm.businessName.trim() ? 'border-[#C81E1E] bg-[#FEF2F2]/40' : ''}`}
+                  className={`${inputClass} ${showValidation && !businessForm.businessName.trim() ? 'border-[#C81E1E] bg-[#FEF2F2]/40' : ''}`}
                 />
-                {!businessForm.businessName.trim() && (
+                {showValidation && !businessForm.businessName.trim() && (
                   <p className="mt-1 text-[11px] font-medium text-[#C81E1E]">
                     Ingresa el nombre comercial o razón del negocio.
                   </p>
@@ -952,7 +1157,7 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
                   type="number"
                   min={0}
                   value={businessForm.operatingTimeYears}
-                  onChange={(e) => setBusinessForm({ ...businessForm, operatingTimeYears: Number(e.target.value) })}
+                  onChange={(e) => setBusinessForm({ ...businessForm, operatingTimeYears: e.target.value })}
                   className={inputClass}
                 />
               </div>
@@ -977,7 +1182,7 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
                   type="number"
                   min={0}
                   value={businessForm.employeesCount}
-                  onChange={(e) => setBusinessForm({ ...businessForm, employeesCount: Number(e.target.value) })}
+                  onChange={(e) => setBusinessForm({ ...businessForm, employeesCount: e.target.value })}
                   className={inputClass}
                 />
               </div>
@@ -1104,10 +1309,10 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
                 min={0}
                 step="0.01"
                 value={termsForm.requestedAmount}
-                onChange={(e) => setTermsForm({ ...termsForm, requestedAmount: Number(e.target.value) })}
-                className={`${numInputClass} ${termsForm.requestedAmount <= 0 ? 'border-[#C81E1E] bg-[#FEF2F2]/40' : ''}`}
+                onChange={(e) => setTermsForm({ ...termsForm, requestedAmount: e.target.value })}
+                className={`${numInputClass} ${showValidation && toNum(termsForm.requestedAmount) <= 0 ? 'border-[#C81E1E] bg-[#FEF2F2]/40' : ''}`}
               />
-              {termsForm.requestedAmount <= 0 && (
+              {showValidation && toNum(termsForm.requestedAmount) <= 0 && (
                 <p className="mt-1 text-[11px] font-medium text-[#C81E1E]">
                   El monto solicitado debe ser mayor a S/ 0.00.
                 </p>
@@ -1119,10 +1324,10 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
                 type="number"
                 min={1}
                 value={termsForm.termMonths}
-                onChange={(e) => setTermsForm({ ...termsForm, termMonths: Number(e.target.value) })}
-                className={`${numInputClass} ${termsForm.termMonths < 1 ? 'border-[#C81E1E] bg-[#FEF2F2]/40' : ''}`}
+                onChange={(e) => setTermsForm({ ...termsForm, termMonths: e.target.value })}
+                className={`${numInputClass} ${showValidation && toNum(termsForm.termMonths) < 1 ? 'border-[#C81E1E] bg-[#FEF2F2]/40' : ''}`}
               />
-              {termsForm.termMonths < 1 && (
+              {showValidation && toNum(termsForm.termMonths) < 1 && (
                 <p className="mt-1 text-[11px] font-medium text-[#C81E1E]">
                   El plazo mínimo debe ser de 1 mes.
                 </p>
@@ -1164,7 +1369,7 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
                 min={0}
                 step="0.01"
                 value={termsForm.proposedInstallment}
-                onChange={(e) => setTermsForm({ ...termsForm, proposedInstallment: Number(e.target.value) })}
+                onChange={(e) => setTermsForm({ ...termsForm, proposedInstallment: e.target.value })}
                 className={numInputClass}
               />
             </div>
@@ -1199,7 +1404,6 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
                     type="text"
                     value={qualForm.businessStability}
                     onChange={(e) => setQualForm({ ...qualForm, businessStability: e.target.value })}
-                    placeholder="Ej. Aval solidario / Garantía mobiliaria / Inmueble propio"
                     className={inputClass}
                   />
                 </div>
@@ -1209,7 +1413,6 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
                     type="text"
                     value={qualForm.finalObservations}
                     onChange={(e) => setQualForm({ ...qualForm, finalObservations: e.target.value })}
-                    placeholder="Descripción de bienes en garantía o fiadores..."
                     className={inputClass}
                   />
                 </div>
@@ -1295,19 +1498,19 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className={labelClass}>Ventas mensuales negocio</label>
-                  <input type="number" min={0} value={econForm.monthlySales} onChange={(e) => setEconForm({ ...econForm, monthlySales: Number(e.target.value) })} className={numInputClass} />
+                  <input type="number" min={0} value={econForm.monthlySales} onChange={(e) => setEconForm({ ...econForm, monthlySales: e.target.value })} className={numInputClass} />
                 </div>
                 <div>
                   <label className={labelClass}>Otros ingresos negocio</label>
-                  <input type="number" min={0} value={econForm.otherBusinessIncome} onChange={(e) => setEconForm({ ...econForm, otherBusinessIncome: Number(e.target.value) })} className={numInputClass} />
+                  <input type="number" min={0} value={econForm.otherBusinessIncome} onChange={(e) => setEconForm({ ...econForm, otherBusinessIncome: e.target.value })} className={numInputClass} />
                 </div>
                 <div>
                   <label className={labelClass}>Sueldo dependiente</label>
-                  <input type="number" min={0} value={econForm.salaryIncome} onChange={(e) => setEconForm({ ...econForm, salaryIncome: Number(e.target.value) })} className={numInputClass} />
+                  <input type="number" min={0} value={econForm.salaryIncome} onChange={(e) => setEconForm({ ...econForm, salaryIncome: e.target.value })} className={numInputClass} />
                 </div>
                 <div>
                   <label className={labelClass}>Honorarios / Alquileres / Otros</label>
-                  <input type="number" min={0} value={econForm.feesIncome} onChange={(e) => setEconForm({ ...econForm, feesIncome: Number(e.target.value) })} className={numInputClass} />
+                  <input type="number" min={0} value={econForm.feesIncome} onChange={(e) => setEconForm({ ...econForm, feesIncome: e.target.value })} className={numInputClass} />
                 </div>
               </div>
 
@@ -1317,19 +1520,19 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className={labelClass}>Compra de mercadería</label>
-                  <input type="number" min={0} value={econForm.merchandisePurchases} onChange={(e) => setEconForm({ ...econForm, merchandisePurchases: Number(e.target.value) })} className={numInputClass} />
+                  <input type="number" min={0} value={econForm.merchandisePurchases} onChange={(e) => setEconForm({ ...econForm, merchandisePurchases: e.target.value })} className={numInputClass} />
                 </div>
                 <div>
                   <label className={labelClass}>Materia prima / insumos</label>
-                  <input type="number" min={0} value={econForm.rawMaterials} onChange={(e) => setEconForm({ ...econForm, rawMaterials: Number(e.target.value) })} className={numInputClass} />
+                  <input type="number" min={0} value={econForm.rawMaterials} onChange={(e) => setEconForm({ ...econForm, rawMaterials: e.target.value })} className={numInputClass} />
                 </div>
                 <div>
                   <label className={labelClass}>Fletes y transporte</label>
-                  <input type="number" min={0} value={econForm.freightCost} onChange={(e) => setEconForm({ ...econForm, freightCost: Number(e.target.value) })} className={numInputClass} />
+                  <input type="number" min={0} value={econForm.freightCost} onChange={(e) => setEconForm({ ...econForm, freightCost: e.target.value })} className={numInputClass} />
                 </div>
                 <div>
                   <label className={labelClass}>Otros costos directos</label>
-                  <input type="number" min={0} value={econForm.otherSalesCosts} onChange={(e) => setEconForm({ ...econForm, otherSalesCosts: Number(e.target.value) })} className={numInputClass} />
+                  <input type="number" min={0} value={econForm.otherSalesCosts} onChange={(e) => setEconForm({ ...econForm, otherSalesCosts: e.target.value })} className={numInputClass} />
                 </div>
               </div>
             </div>
@@ -1350,27 +1553,27 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 <div>
                   <label className={labelClass}>Alquiler local</label>
-                  <input type="number" min={0} value={econForm.rent} onChange={(e) => setEconForm({ ...econForm, rent: Number(e.target.value) })} className={numInputClass} />
+                  <input type="number" min={0} value={econForm.rent} onChange={(e) => setEconForm({ ...econForm, rent: e.target.value })} className={numInputClass} />
                 </div>
                 <div>
                   <label className={labelClass}>Luz / Agua</label>
-                  <input type="number" min={0} value={econForm.utilities} onChange={(e) => setEconForm({ ...econForm, utilities: Number(e.target.value) })} className={numInputClass} />
+                  <input type="number" min={0} value={econForm.utilities} onChange={(e) => setEconForm({ ...econForm, utilities: e.target.value })} className={numInputClass} />
                 </div>
                 <div>
                   <label className={labelClass}>Personal / Planilla</label>
-                  <input type="number" min={0} value={econForm.payroll} onChange={(e) => setEconForm({ ...econForm, payroll: Number(e.target.value) })} className={numInputClass} />
+                  <input type="number" min={0} value={econForm.payroll} onChange={(e) => setEconForm({ ...econForm, payroll: e.target.value })} className={numInputClass} />
                 </div>
                 <div>
                   <label className={labelClass}>Internet / Teléfono</label>
-                  <input type="number" min={0} value={econForm.internetPhone} onChange={(e) => setEconForm({ ...econForm, internetPhone: Number(e.target.value) })} className={numInputClass} />
+                  <input type="number" min={0} value={econForm.internetPhone} onChange={(e) => setEconForm({ ...econForm, internetPhone: e.target.value })} className={numInputClass} />
                 </div>
                 <div>
                   <label className={labelClass}>Movilidad negocio</label>
-                  <input type="number" min={0} value={econForm.transportBusiness} onChange={(e) => setEconForm({ ...econForm, transportBusiness: Number(e.target.value) })} className={numInputClass} />
+                  <input type="number" min={0} value={econForm.transportBusiness} onChange={(e) => setEconForm({ ...econForm, transportBusiness: e.target.value })} className={numInputClass} />
                 </div>
                 <div>
                   <label className={labelClass}>Otros gastos negocio</label>
-                  <input type="number" min={0} value={econForm.otherBusinessExpenses} onChange={(e) => setEconForm({ ...econForm, otherBusinessExpenses: Number(e.target.value) })} className={numInputClass} />
+                  <input type="number" min={0} value={econForm.otherBusinessExpenses} onChange={(e) => setEconForm({ ...econForm, otherBusinessExpenses: e.target.value })} className={numInputClass} />
                 </div>
               </div>
 
@@ -1380,27 +1583,27 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 <div>
                   <label className={labelClass}>Alimentación</label>
-                  <input type="number" min={0} value={econForm.food} onChange={(e) => setEconForm({ ...econForm, food: Number(e.target.value) })} className={numInputClass} />
+                  <input type="number" min={0} value={econForm.food} onChange={(e) => setEconForm({ ...econForm, food: e.target.value })} className={numInputClass} />
                 </div>
                 <div>
                   <label className={labelClass}>Vivienda</label>
-                  <input type="number" min={0} value={econForm.housing} onChange={(e) => setEconForm({ ...econForm, housing: Number(e.target.value) })} className={numInputClass} />
+                  <input type="number" min={0} value={econForm.housing} onChange={(e) => setEconForm({ ...econForm, housing: e.target.value })} className={numInputClass} />
                 </div>
                 <div>
                   <label className={labelClass}>Educación</label>
-                  <input type="number" min={0} value={econForm.education} onChange={(e) => setEconForm({ ...econForm, education: Number(e.target.value) })} className={numInputClass} />
+                  <input type="number" min={0} value={econForm.education} onChange={(e) => setEconForm({ ...econForm, education: e.target.value })} className={numInputClass} />
                 </div>
                 <div>
                   <label className={labelClass}>Salud</label>
-                  <input type="number" min={0} value={econForm.health} onChange={(e) => setEconForm({ ...econForm, health: Number(e.target.value) })} className={numInputClass} />
+                  <input type="number" min={0} value={econForm.health} onChange={(e) => setEconForm({ ...econForm, health: e.target.value })} className={numInputClass} />
                 </div>
                 <div>
                   <label className={labelClass}>Servicios básicos</label>
-                  <input type="number" min={0} value={econForm.utilitiesFamily} onChange={(e) => setEconForm({ ...econForm, utilitiesFamily: Number(e.target.value) })} className={numInputClass} />
+                  <input type="number" min={0} value={econForm.utilitiesFamily} onChange={(e) => setEconForm({ ...econForm, utilitiesFamily: e.target.value })} className={numInputClass} />
                 </div>
                 <div>
                   <label className={labelClass}>Transporte / Otros</label>
-                  <input type="number" min={0} value={econForm.transport} onChange={(e) => setEconForm({ ...econForm, transport: Number(e.target.value) })} className={numInputClass} />
+                  <input type="number" min={0} value={econForm.transport} onChange={(e) => setEconForm({ ...econForm, transport: e.target.value })} className={numInputClass} />
                 </div>
               </div>
             </div>
@@ -1430,6 +1633,7 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
       {/* STEP 5: ESTADOS FINANCIEROS Y BALANCE GENERAL */}
       {moduleId === 'balance' && (
         <BalanceGeneralModule
+          key={`${activeDossier.id}-${resetCounter}`}
           dossier={activeDossier}
           liveIncomeStatement={liveBundle.incomeStatement}
           activeSubSection={activeSubSection}
@@ -1577,7 +1781,6 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
                   required
                   value={newObligation.entityName}
                   onChange={(e) => setNewObligation({ ...newObligation, entityName: e.target.value })}
-                  placeholder="Ej. Caja Huancayo / BCP / MiBanco"
                   className={inputClass}
                 />
               </div>
@@ -1587,7 +1790,7 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
                   type="number"
                   min={0}
                   value={newObligation.currentBalance}
-                  onChange={(e) => setNewObligation({ ...newObligation, currentBalance: Number(e.target.value) })}
+                  onChange={(e) => setNewObligation({ ...newObligation, currentBalance: e.target.value })}
                   className={numInputClass}
                 />
               </div>
@@ -1597,7 +1800,7 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
                   type="number"
                   min={0}
                   value={newObligation.monthlyInstallment}
-                  onChange={(e) => setNewObligation({ ...newObligation, monthlyInstallment: Number(e.target.value) })}
+                  onChange={(e) => setNewObligation({ ...newObligation, monthlyInstallment: e.target.value })}
                   className={numInputClass}
                 />
               </div>
@@ -1750,6 +1953,7 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
           {step7Tab === 'inventario' ? (
             <div id="pat-inventario" className="scroll-mt-20">
               <InventoryModule
+                key={`${activeDossier.id}-${resetCounter}`}
                 dossier={activeDossier}
                 onNavigateToBalance={() => navigateTo('balance', 'ef_balance', 'ef-balance')}
               />
@@ -1797,7 +2001,6 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
                     type="text"
                     value={newDocName}
                     onChange={(e) => setNewDocName(e.target.value)}
-                    placeholder="Agregar nuevo requisito documental..."
                     className="flex-1 min-w-[200px] px-3 py-2 rounded-md bg-[#F7F8FA] border border-[#D1D5DB] text-xs text-[#121212] focus:outline-none focus:bg-white focus:border-[#004481] focus:ring-2 focus:ring-[#004481]/15"
                   />
                   <select
@@ -1958,7 +2161,6 @@ export const CreditModuleIndependentView: React.FC<CreditModuleIndependentViewPr
                   type="text"
                   value={statusObs}
                   onChange={(e) => setStatusObs(e.target.value)}
-                  placeholder="Motivo del cambio o siguiente paso..."
                   className={inputClass}
                 />
               </div>

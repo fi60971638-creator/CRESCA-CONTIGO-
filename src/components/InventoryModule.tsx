@@ -116,8 +116,8 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
   const [formCategory, setFormCategory] = useState('');
   const [formDesc, setFormDesc] = useState('');
   const [formUnit, setFormUnit] = useState('Unidad');
-  const [formQty, setFormQty] = useState<number>(1);
-  const [formUnitCost, setFormUnitCost] = useState<number>(0);
+  const [formQty, setFormQty] = useState<string>('');
+  const [formUnitCost, setFormUnitCost] = useState<string>('');
   const [formStatus, setFormStatus] = useState<VerificationBadgeStatus>('Verificado por el analista');
   const [formObs, setFormObs] = useState('');
   const [formAttachments, setFormAttachments] = useState<NonNullable<InventoryItem['attachments']>>([]);
@@ -214,13 +214,13 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
 
   const openAddProductModal = () => {
     setEditingItem(null);
-    setFormCode(`INV-${String(items.length + 1).padStart(3, '0')}`);
+    setFormCode('');
     setFormName('');
     setFormCategory(availableCategories[0] || 'Mercadería para la venta');
     setFormDesc('');
     setFormUnit('Unidad');
-    setFormQty(1);
-    setFormUnitCost(0);
+    setFormQty('');
+    setFormUnitCost('');
     setFormStatus(meta.verificationStatus || 'Verificado por el analista');
     setFormObs('');
     setFormAttachments([]);
@@ -234,8 +234,8 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
     setFormCategory(item.category || availableCategories[0] || 'Mercadería para la venta');
     setFormDesc(item.description || '');
     setFormUnit(item.unit || 'Unidad');
-    setFormQty(item.quantity);
-    setFormUnitCost(item.unitCost);
+    setFormQty(item.quantity === 0 ? '' : String(item.quantity));
+    setFormUnitCost(item.unitCost === 0 ? '' : String(item.unitCost));
     setFormStatus(item.status || 'Verificado por el analista');
     setFormObs(item.observations || '');
     setFormAttachments(item.attachments || []);
@@ -248,13 +248,15 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
       notify('El nombre del producto es obligatorio.', 'error');
       return;
     }
-    if (formQty < 0 || formUnitCost < 0 || Number.isNaN(formQty) || Number.isNaN(formUnitCost)) {
+    const parsedQty = formQty === '' ? 0 : Number(formQty);
+    const parsedCost = formUnitCost === '' ? 0 : Number(formUnitCost);
+    if (parsedQty < 0 || parsedCost < 0 || Number.isNaN(parsedQty) || Number.isNaN(parsedCost)) {
       notify('No se permiten cantidades ni costos unitarios negativos.', 'error');
       return;
     }
 
-    const safeQty = Math.max(0, Number(formQty));
-    const safeCost = Math.max(0, Number(formUnitCost));
+    const safeQty = Math.max(0, parsedQty);
+    const safeCost = Math.max(0, parsedCost);
     const totalCostValue = Number((safeQty * safeCost).toFixed(2));
 
     if (editingItem) {
@@ -301,7 +303,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
   };
 
   const handleInlineNumberChange = (itemId: string, field: 'quantity' | 'unitCost', rawValue: string) => {
-    const parsed = Number(rawValue);
+    const parsed = rawValue === '' ? 0 : Number(rawValue);
     if (Number.isNaN(parsed) || parsed < 0) return;
     const next = items.map((item) => {
       if (item.id !== itemId) return item;
@@ -676,7 +678,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
             <h3 className="text-sm font-bold text-[#0B2545]">A. Datos generales del inventario</h3>
             <span className="text-xs text-slate-500">
-              {dossier.business.businessName} · {dossier.business.sector}
+              {dossier.business.businessName || '—'}{dossier.business.businessName && dossier.business.sector ? ` · ${dossier.business.sector}` : ''}
             </span>
           </div>
 
@@ -733,7 +735,6 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                 type="number"
                 min={0}
                 step="0.01"
-                placeholder="Opcional para contraste"
                 value={meta.declaredTotalValue ?? ''}
                 onChange={(e) => {
                   const val = e.target.value === '' ? undefined : Math.max(0, Number(e.target.value));
@@ -835,7 +836,6 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Buscar por código o nombre..."
                 className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-[#1D63ED]"
               />
             </div>
@@ -970,7 +970,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                           min={0}
                           step="1"
                           aria-label={`Cantidad de ${item.productName}`}
-                          value={item.quantity}
+                          value={item.quantity === 0 ? '' : item.quantity}
                           onChange={(e) => handleInlineNumberChange(item.id, 'quantity', e.target.value)}
                           className="w-20 px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 text-right font-mono font-bold text-slate-900 tabular-nums focus:outline-none focus:bg-white focus:border-[#1D63ED]"
                         />
@@ -981,7 +981,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                           min={0}
                           step="0.01"
                           aria-label={`Costo unitario de ${item.productName}`}
-                          value={item.unitCost}
+                          value={item.unitCost === 0 ? '' : item.unitCost}
                           onChange={(e) => handleInlineNumberChange(item.id, 'unitCost', e.target.value)}
                           className="w-24 px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 text-right font-mono font-bold text-slate-900 tabular-nums focus:outline-none focus:bg-white focus:border-[#1D63ED]"
                         />
@@ -1119,7 +1119,6 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                     type="text"
                     value={formCode}
                     onChange={(e) => setFormCode(e.target.value)}
-                    placeholder="INV-001"
                     className={inputClass}
                   />
                 </div>
@@ -1130,7 +1129,6 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                     required
                     value={formName}
                     onChange={(e) => setFormName(e.target.value)}
-                    placeholder="Ej. Arroz Superior saco 50 kg"
                     className={inputClass}
                   />
                 </div>
@@ -1179,7 +1177,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                     step="1"
                     required
                     value={formQty}
-                    onChange={(e) => setFormQty(Math.max(0, Number(e.target.value)))}
+                    onChange={(e) => setFormQty(e.target.value)}
                     className={`${inputClass} text-right font-mono font-bold tabular-nums`}
                   />
                 </div>
@@ -1191,14 +1189,14 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                     step="0.01"
                     required
                     value={formUnitCost}
-                    onChange={(e) => setFormUnitCost(Math.max(0, Number(e.target.value)))}
+                    onChange={(e) => setFormUnitCost(e.target.value)}
                     className={`${inputClass} text-right font-mono font-bold tabular-nums`}
                   />
                 </div>
                 <div className="p-2.5 rounded-xl bg-[#EFF6FF] border border-blue-200 flex flex-col justify-center">
                   <span className="text-[10px] font-bold text-[#1D63ED] uppercase">Valor Total Calculado</span>
                   <strong className="text-base font-extrabold text-[#0B2545] font-mono tabular-nums">
-                    S/ {(Math.max(0, formQty) * Math.max(0, formUnitCost)).toLocaleString('es-PE', { minimumFractionDigits: 2 })}
+                    S/ {(Math.max(0, Number(formQty) || 0) * Math.max(0, Number(formUnitCost) || 0)).toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                   </strong>
                 </div>
                 <div className="sm:col-span-3">
@@ -1207,7 +1205,6 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                     type="text"
                     value={formDesc}
                     onChange={(e) => setFormDesc(e.target.value)}
-                    placeholder="Detalle, marca, presentación o condición..."
                     className={inputClass}
                   />
                 </div>
@@ -1217,7 +1214,6 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                     rows={2}
                     value={formObs}
                     onChange={(e) => setFormObs(e.target.value)}
-                    placeholder="Notas de verificación en campo..."
                     className={inputClass}
                   />
                 </div>
@@ -1327,7 +1323,6 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                 required
                 value={newCategoryName}
                 onChange={(e) => setNewCategoryName(e.target.value)}
-                placeholder="Ej. Bebidas y lácteos / Repuestos"
                 className={inputClass}
               />
             </div>
@@ -1361,7 +1356,6 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
               required
               value={newObsNote}
               onChange={(e) => setNewObsNote(e.target.value)}
-              placeholder="Ej. Se verificó mercadería en almacén trasero y vitrinas refrigeradas..."
               className={inputClass}
             />
             <div className="flex justify-end gap-2">

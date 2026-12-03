@@ -31,6 +31,7 @@ import {
 } from '../data/initialData';
 import { INITIAL_FINANCIAL_RECORDS } from '../data/initialFinancialRecords';
 import {
+  calculateBalanceSheet,
   calculateInventoryTotalValue,
   hydrateBalanceSheetDetail,
   flattenDetailToBalanceSheetData,
@@ -40,8 +41,274 @@ import {
   calculateCashFlow,
   calculatePaymentCapacity,
   calculateFinancialRatios,
-  computeHierarchicalBalanceSummary
+  computeHierarchicalBalanceSummary,
+  getSuggestedInventoryCategories
 } from '../utils/financialCalculations';
+
+export const DRAFT_DOSSIER_ID = '__draft__';
+
+export function createBlankDraftDossier(currentUser?: User | null): CreditEvaluationDossier {
+  const zeroIncome = {
+    monthlySales: 0,
+    otherBusinessIncome: 0,
+    totalBusinessIncome: 0,
+    salaryIncome: 0,
+    feesIncome: 0,
+    rentalIncome: 0,
+    otherPersonalIncome: 0,
+    totalPersonalIncome: 0,
+    totalMonthlyIncome: 0
+  };
+  const zeroCostOfSales = {
+    merchandisePurchases: 0,
+    rawMaterials: 0,
+    freightCost: 0,
+    transportSalesCost: 0,
+    otherSalesCosts: 0,
+    totalCostOfSales: 0,
+    grossProfit: 0
+  };
+  const zeroBizExpenses = {
+    rent: 0,
+    utilities: 0,
+    internetPhone: 0,
+    payroll: 0,
+    transportBusiness: 0,
+    maintenance: 0,
+    advertising: 0,
+    commissions: 0,
+    otherBusinessExpenses: 0,
+    totalBusinessExpenses: 0,
+    operatingResult: 0
+  };
+  const zeroFamilyExpenses = {
+    food: 0,
+    housing: 0,
+    education: 0,
+    health: 0,
+    transport: 0,
+    utilitiesFamily: 0,
+    communication: 0,
+    otherFamilyExpenses: 0,
+    totalFamilyExpenses: 0
+  };
+  const zeroIncomeStatement = {
+    salesIncome: 0,
+    costOfSales: 0,
+    grossProfit: 0,
+    operatingExpenses: 0,
+    operatingResult: 0,
+    otherIncome: 0,
+    otherExpenses: 0,
+    resultBeforeFinancialObligations: 0,
+    financialInstallments: 0,
+    availableResult: 0
+  };
+  const zeroBalance = calculateBalanceSheet(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+  const zeroCashFlow = {
+    salesFlow: 0,
+    salaryFlow: 0,
+    otherIncomeFlow: 0,
+    collectionsFlow: 0,
+    totalCashInflow: 0,
+    purchasesFlow: 0,
+    businessExpensesFlow: 0,
+    familyExpensesFlow: 0,
+    creditInstallmentsFlow: 0,
+    otherOutflow: 0,
+    totalCashOutflow: 0,
+    netCashFlow: 0,
+    isPositive: true
+  };
+  const zeroCapacity = {
+    monthlyIncome: 0,
+    monthlyExpenses: 0,
+    currentFinancialObligations: 0,
+    availableFlow: 0,
+    proposedInstallment: 0,
+    remainingSurplusAfterProposedInstallment: 0
+  };
+  const zeroRatios = {
+    indebtednessRatio: 0,
+    financialBurdenRatio: 0,
+    debtCoverageRatio: 0
+  };
+
+  return {
+    id: DRAFT_DOSSIER_ID,
+    code: 'NUEVO',
+    status: 'registrada',
+    createdAt: '',
+    updatedAt: '',
+    assignedAnalystId: currentUser?.id || 'usr-admin-hco',
+    assignedAnalystName: currentUser?.name || '',
+    assignedAnalystRole: currentUser?.roleTitle || '',
+    agency: currentUser?.agency || 'Agencia Principal - Huánuco',
+    personal: {
+      firstNames: '',
+      paternalSurname: '',
+      maternalSurname: '',
+      fullName: '',
+      documentType: 'DNI',
+      documentNumber: '',
+      birthDate: '',
+      age: 0,
+      maritalStatus: 'Soltero(a)',
+      dependentsCount: 0,
+      homeAddress: '',
+      district: '',
+      province: '',
+      department: '',
+      phone: '',
+      email: ''
+    },
+    business: {
+      businessName: '',
+      activityType: '',
+      sector: 'Comercio',
+      businessAddress: '',
+      operatingTimeYears: 0,
+      operatingTimeMonths: 0,
+      businessType: 'Propio',
+      employeesCount: 0,
+      formality: 'Formal (RUC 10 / 20)',
+      activityDescription: ''
+    },
+    terms: {
+      creditProduct: '',
+      requestedAmount: 0,
+      termMonths: 0,
+      paymentFrequency: 'Mensual',
+      estimatedPaymentDate: '',
+      destination: 'Capital de trabajo',
+      destinationDescription: '',
+      proposedInstallment: 0
+    },
+    income: zeroIncome,
+    costOfSales: zeroCostOfSales,
+    businessExpenses: zeroBizExpenses,
+    familyExpenses: zeroFamilyExpenses,
+    incomeStatement: zeroIncomeStatement,
+    balanceSheet: zeroBalance,
+    balanceSheetDetail: {
+      balanceDate: '',
+      evaluationPeriod: '',
+      currency: 'S/',
+      isDraft: true,
+      currentAssets: [
+        {
+          id: 'ca-caja',
+          category: 'Caja',
+          name: 'Caja (Efectivo disponible)',
+          description: '',
+          amount: 0,
+          recordedDate: '',
+          supportDocument: '',
+          verificationStatus: 'Pendiente de verificación'
+        },
+        {
+          id: 'ca-bancos',
+          category: 'Bancos',
+          name: 'Bancos (Cuentas bancarias)',
+          description: '',
+          amount: 0,
+          recordedDate: '',
+          supportDocument: '',
+          verificationStatus: 'Pendiente de verificación'
+        },
+        {
+          id: 'ca-cxc',
+          category: 'Cuentas por cobrar',
+          name: 'Cuentas por cobrar comerciales',
+          description: '',
+          amount: 0,
+          recordedDate: '',
+          supportDocument: '',
+          verificationStatus: 'Pendiente de verificación'
+        },
+        {
+          id: 'ca-inventarios',
+          category: 'Inventarios',
+          name: 'Inventarios',
+          description: '',
+          amount: 0,
+          recordedDate: '',
+          supportDocument: '',
+          verificationStatus: 'Pendiente de verificación',
+          isInventoryLinked: true
+        },
+        {
+          id: 'ca-anticipos',
+          category: 'Anticipos a proveedores',
+          name: 'Anticipos a proveedores',
+          description: '',
+          amount: 0,
+          recordedDate: '',
+          supportDocument: '',
+          verificationStatus: 'Pendiente de verificación'
+        },
+        {
+          id: 'ca-otros',
+          category: 'Otros activos corrientes',
+          name: 'Otros activos corrientes',
+          description: '',
+          amount: 0,
+          recordedDate: '',
+          supportDocument: '',
+          verificationStatus: 'Pendiente de verificación'
+        }
+      ],
+      nonCurrentAssets: [],
+      equityBreakdown: {
+        contributedCapital: 0,
+        retainedEarnings: 0,
+        periodResult: 0,
+        otherEquityAccounts: []
+      },
+      observations: []
+    },
+    balanceSnapshots: [],
+    obligations: [],
+    cashFlow: zeroCashFlow,
+    paymentCapacity: zeroCapacity,
+    ratios: zeroRatios,
+    inventory: [],
+    inventoryMeta: {
+      inventoryDate: '',
+      responsibleName: '',
+      location: '',
+      generalObservations: '',
+      verificationStatus: 'Pendiente de verificación',
+      declaredTotalValue: undefined,
+      customCategories: getSuggestedInventoryCategories('Comercio', ''),
+      observationsLog: []
+    },
+    inventorySnapshots: [],
+    accountsReceivable: [],
+    accountsPayable: [],
+    references: [],
+    visitVerification: {
+      visitDate: '',
+      addressVisited: '',
+      personContacted: '',
+      informationVerified: '',
+      observations: '',
+      verifiedBy: ''
+    },
+    documents: [],
+    qualitative: {
+      activityExperience: '',
+      businessStability: '',
+      businessOrganization: '',
+      referencesSummary: '',
+      visitSummary: '',
+      analystComments: '',
+      analystConclusion: '',
+      finalObservations: ''
+    },
+    timeline: []
+  };
+}
 
 export interface SavedSessionSummary {
   userId: string;
@@ -84,8 +351,11 @@ interface EvaluaContextType {
   globalSearchQuery: string;
   setGlobalSearchQuery: (query: string) => void;
 
-  // Dossiers
+  // Dossiers & Blank Draft Workspace
   dossiers: CreditEvaluationDossier[];
+  draftDossier: CreditEvaluationDossier;
+  resetDraftDossier: () => void;
+  commitDraftToDossier: (overrides?: Partial<CreditEvaluationDossier>) => CreditEvaluationDossier;
   createDossier: (dossier: Omit<CreditEvaluationDossier, 'id' | 'code' | 'createdAt' | 'updatedAt' | 'timeline'>) => CreditEvaluationDossier;
   updateDossier: (id: string, updates: Partial<CreditEvaluationDossier>) => void;
   deleteDossier: (id: string) => void;
@@ -286,10 +556,15 @@ export const EvaluaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   };
 
   const [selectedDossierId, setSelectedDossierId] = useState<string | null>(null);
+  const [draftDossier, setDraftDossier] = useState<CreditEvaluationDossier>(() => createBlankDraftDossier(null));
   const [modalInitialTab, setModalInitialTab] = useState<string>('solicitante');
   const [isNewDossierModalOpen, setIsNewDossierModalOpen] = useState(false);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
   const [globalSearchQuery, setGlobalSearchQuery] = useState('');
+
+  const resetDraftDossier = () => {
+    setDraftDossier(createBlankDraftDossier(currentUser));
+  };
 
   const openDossierWithTab = (id: string, tab: string) => {
     setModalInitialTab(tab);
@@ -669,7 +944,22 @@ export const EvaluaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return newDossier;
   };
 
+  const commitDraftToDossier = (overrides: Partial<CreditEvaluationDossier> = {}): CreditEvaluationDossier => {
+    const merged: CreditEvaluationDossier = {
+      ...draftDossier,
+      ...overrides
+    };
+    const { id: _id, code: _code, createdAt: _ca, updatedAt: _ua, timeline: _tl, ...rest } = merged;
+    const created = createDossier(rest);
+    setDraftDossier(createBlankDraftDossier(currentUser));
+    return created;
+  };
+
   const updateDossier = (id: string, updates: Partial<CreditEvaluationDossier>) => {
+    if (id === DRAFT_DOSSIER_ID) {
+      setDraftDossier(prev => ({ ...prev, ...updates }));
+      return;
+    }
     setDossiers(prev =>
       prev.map(d => (d.id === id ? { ...d, ...updates, updatedAt: new Date().toISOString().split('T')[0] } : d))
     );
@@ -686,6 +976,14 @@ export const EvaluaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const updateDossierStatus = (id: string, status: ApplicationStatus, observation: string, nextAction?: string) => {
     const today = new Date().toISOString().split('T')[0];
     const nowTime = new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
+
+    if (id === DRAFT_DOSSIER_ID) {
+      setDraftDossier(prev => ({
+        ...prev,
+        status
+      }));
+      return;
+    }
 
     setDossiers(prev =>
       prev.map(d => {
@@ -716,10 +1014,21 @@ export const EvaluaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   };
 
   const updateDossierDocuments = (dossierId: string, documents: DocumentControlItem[]) => {
+    if (dossierId === DRAFT_DOSSIER_ID) {
+      setDraftDossier(prev => ({ ...prev, documents }));
+      return;
+    }
     setDossiers(prev => prev.map(d => (d.id === dossierId ? { ...d, documents, updatedAt: new Date().toISOString().split('T')[0] } : d)));
   };
 
   const toggleDocStatus = (dossierId: string, docId: string, newStatus: DocumentControlItem['status']) => {
+    if (dossierId === DRAFT_DOSSIER_ID) {
+      setDraftDossier(prev => ({
+        ...prev,
+        documents: prev.documents.map(doc => (doc.id === docId ? { ...doc, status: newStatus } : doc))
+      }));
+      return;
+    }
     setDossiers(prev =>
       prev.map(d => {
         if (d.id === dossierId) {
@@ -732,6 +1041,10 @@ export const EvaluaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   };
 
   const updateDossierObligations = (dossierId: string, obligations: FinancialObligation[]) => {
+    if (dossierId === DRAFT_DOSSIER_ID) {
+      setDraftDossier(prev => ({ ...prev, obligations }));
+      return;
+    }
     setDossiers(prev => prev.map(d => (d.id === dossierId ? { ...d, obligations, updatedAt: new Date().toISOString().split('T')[0] } : d)));
   };
 
@@ -741,63 +1054,69 @@ export const EvaluaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     inventoryMeta?: InventoryMetadata
   ) => {
     const today = new Date().toISOString().split('T')[0];
-    setDossiers(prev =>
-      prev.map(d => {
-        if (d.id !== dossierId) return d;
-        const normalizedInventory = inventory.map(item => {
-          const qty = Math.max(0, Number(item.quantity) || 0);
-          const cost = Math.max(0, Number(item.unitCost) || 0);
-          return {
-            ...item,
-            quantity: qty,
-            unitCost: cost,
-            totalCostValue: Number((qty * cost).toFixed(2))
-          };
-        });
-        const newInventoryTotal = calculateInventoryTotalValue(normalizedInventory);
-        const nextMeta = inventoryMeta || d.inventoryMeta;
-        const baseDetail = hydrateBalanceSheetDetail({
-          ...d,
-          inventory: normalizedInventory,
-          inventoryMeta: nextMeta
-        });
-        const syncedCurrentAssets = baseDetail.currentAssets.map(ca =>
-          ca.isInventoryLinked || ca.category === 'Inventarios'
-            ? {
-                ...ca,
-                amount: newInventoryTotal,
-                recordedDate: nextMeta?.inventoryDate || today,
-                verificationStatus: nextMeta?.verificationStatus || ca.verificationStatus
-              }
-            : ca
-        );
-        const nextDetail: BalanceSheetDetail = {
-          ...baseDetail,
-          currentAssets: syncedCurrentAssets
-        };
-        const syncedObligations = hydrateBalanceObligations(d);
-        const syncedFlatBalance = flattenDetailToBalanceSheetData(
-          nextDetail.currentAssets,
-          nextDetail.nonCurrentAssets,
-          syncedObligations
-        );
-        const ratios = calculateFinancialRatios(
-          syncedFlatBalance.totalAssets,
-          syncedFlatBalance.totalLiabilities,
-          d.income.totalMonthlyIncome,
-          d.paymentCapacity.currentFinancialObligations,
-          d.paymentCapacity.availableFlow
-        );
+    const applyInventoryUpdate = (d: CreditEvaluationDossier): CreditEvaluationDossier => {
+      const normalizedInventory = inventory.map(item => {
+        const qty = Math.max(0, Number(item.quantity) || 0);
+        const cost = Math.max(0, Number(item.unitCost) || 0);
         return {
-          ...d,
-          inventory: normalizedInventory,
-          inventoryMeta: nextMeta,
-          balanceSheetDetail: nextDetail,
-          balanceSheet: syncedFlatBalance,
-          ratios,
-          updatedAt: today
+          ...item,
+          quantity: qty,
+          unitCost: cost,
+          totalCostValue: Number((qty * cost).toFixed(2))
         };
-      })
+      });
+      const newInventoryTotal = calculateInventoryTotalValue(normalizedInventory);
+      const nextMeta = inventoryMeta || d.inventoryMeta;
+      const baseDetail = hydrateBalanceSheetDetail({
+        ...d,
+        inventory: normalizedInventory,
+        inventoryMeta: nextMeta
+      });
+      const syncedCurrentAssets = baseDetail.currentAssets.map(ca =>
+        ca.isInventoryLinked || ca.category === 'Inventarios'
+          ? {
+              ...ca,
+              amount: newInventoryTotal,
+              recordedDate: nextMeta?.inventoryDate || ca.recordedDate,
+              verificationStatus: nextMeta?.verificationStatus || ca.verificationStatus
+            }
+          : ca
+      );
+      const nextDetail: BalanceSheetDetail = {
+        ...baseDetail,
+        currentAssets: syncedCurrentAssets
+      };
+      const syncedObligations = hydrateBalanceObligations(d);
+      const syncedFlatBalance = flattenDetailToBalanceSheetData(
+        nextDetail.currentAssets,
+        nextDetail.nonCurrentAssets,
+        syncedObligations
+      );
+      const ratios = calculateFinancialRatios(
+        syncedFlatBalance.totalAssets,
+        syncedFlatBalance.totalLiabilities,
+        d.income.totalMonthlyIncome,
+        d.paymentCapacity.currentFinancialObligations,
+        d.paymentCapacity.availableFlow
+      );
+      return {
+        ...d,
+        inventory: normalizedInventory,
+        inventoryMeta: nextMeta,
+        balanceSheetDetail: nextDetail,
+        balanceSheet: syncedFlatBalance,
+        ratios,
+        updatedAt: d.id === DRAFT_DOSSIER_ID ? d.updatedAt : today
+      };
+    };
+
+    if (dossierId === DRAFT_DOSSIER_ID) {
+      setDraftDossier(prev => applyInventoryUpdate(prev));
+      return;
+    }
+
+    setDossiers(prev =>
+      prev.map(d => (d.id === dossierId ? applyInventoryUpdate(d) : d))
     );
   };
 
@@ -833,6 +1152,14 @@ export const EvaluaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         generalObservations: inventoryMeta.generalObservations
       };
 
+      if (dossierId === DRAFT_DOSSIER_ID) {
+        setDraftDossier(prev => ({
+          ...prev,
+          inventorySnapshots: [snapshot, ...(prev.inventorySnapshots || [])]
+        }));
+        return;
+      }
+
       setDossiers(prev =>
         prev.map(d =>
           d.id === dossierId
@@ -849,7 +1176,7 @@ export const EvaluaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         `Guardó valoración histórica de inventario (${inventory.length} ítems · S/ ${totalValue.toLocaleString('es-PE', { minimumFractionDigits: 2 })})`,
         target?.code
       );
-    } else {
+    } else if (dossierId !== DRAFT_DOSSIER_ID) {
       logAuditEvent(
         'ACTUALIZACION_INVENTARIO',
         `Actualizó inventario valorizado en S/ ${totalValue.toLocaleString('es-PE', { minimumFractionDigits: 2 })} (sincronizado con Balance General)`,
@@ -868,119 +1195,123 @@ export const EvaluaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const nowTime = new Date().toLocaleString('sv-SE').replace('T', ' ');
     const target = dossiers.find(d => d.id === dossierId);
 
-    setDossiers(prev =>
-      prev.map(d => {
-        if (d.id !== dossierId) return d;
-        const inventoryTotal = calculateInventoryTotalValue(d.inventory);
-        const syncedCurrentAssets = detail.currentAssets.map(ca =>
-          ca.isInventoryLinked || ca.category === 'Inventarios'
-            ? { ...ca, amount: inventoryTotal }
-            : ca
-        );
-        const nextDetail: BalanceSheetDetail = {
-          ...detail,
-          lastSavedAt: nowTime,
-          currentAssets: syncedCurrentAssets
-        };
+    const applyBalanceSave = (d: CreditEvaluationDossier): CreditEvaluationDossier => {
+      const inventoryTotal = calculateInventoryTotalValue(d.inventory);
+      const syncedCurrentAssets = detail.currentAssets.map(ca =>
+        ca.isInventoryLinked || ca.category === 'Inventarios'
+          ? { ...ca, amount: inventoryTotal }
+          : ca
+      );
+      const nextDetail: BalanceSheetDetail = {
+        ...detail,
+        lastSavedAt: nowTime,
+        currentAssets: syncedCurrentAssets
+      };
 
-        const flatBalance = flattenDetailToBalanceSheetData(
-          nextDetail.currentAssets,
-          nextDetail.nonCurrentAssets,
-          obligations
-        );
-        const totalMonthlyInstallments = calculateTotalObligations(obligations);
-        const totalOperatingAndFamily =
-          d.costOfSales.totalCostOfSales +
-          d.businessExpenses.totalBusinessExpenses +
-          d.familyExpenses.totalFamilyExpenses;
+      const flatBalance = flattenDetailToBalanceSheetData(
+        nextDetail.currentAssets,
+        nextDetail.nonCurrentAssets,
+        obligations
+      );
+      const totalMonthlyInstallments = calculateTotalObligations(obligations);
+      const totalOperatingAndFamily =
+        d.costOfSales.totalCostOfSales +
+        d.businessExpenses.totalBusinessExpenses +
+        d.familyExpenses.totalFamilyExpenses;
 
-        const incomeStatement = calculateIncomeStatement(
-          d.income.monthlySales,
-          d.costOfSales.totalCostOfSales,
-          d.businessExpenses.totalBusinessExpenses,
-          d.income.otherBusinessIncome + d.income.totalPersonalIncome,
-          0,
-          d.familyExpenses.totalFamilyExpenses,
-          totalMonthlyInstallments
-        );
+      const incomeStatement = calculateIncomeStatement(
+        d.income.monthlySales,
+        d.costOfSales.totalCostOfSales,
+        d.businessExpenses.totalBusinessExpenses,
+        d.income.otherBusinessIncome + d.income.totalPersonalIncome,
+        0,
+        d.familyExpenses.totalFamilyExpenses,
+        totalMonthlyInstallments
+      );
 
-        const cashFlow = calculateCashFlow(
-          d.income.monthlySales,
-          d.income.salaryIncome,
-          d.income.otherBusinessIncome + d.income.feesIncome + d.income.rentalIncome + d.income.otherPersonalIncome,
-          0,
-          d.costOfSales.totalCostOfSales,
-          d.businessExpenses.totalBusinessExpenses,
-          d.familyExpenses.totalFamilyExpenses,
-          totalMonthlyInstallments,
-          0
-        );
+      const cashFlow = calculateCashFlow(
+        d.income.monthlySales,
+        d.income.salaryIncome,
+        d.income.otherBusinessIncome + d.income.feesIncome + d.income.rentalIncome + d.income.otherPersonalIncome,
+        0,
+        d.costOfSales.totalCostOfSales,
+        d.businessExpenses.totalBusinessExpenses,
+        d.familyExpenses.totalFamilyExpenses,
+        totalMonthlyInstallments,
+        0
+      );
 
-        const paymentCapacity = calculatePaymentCapacity(
-          d.income.totalMonthlyIncome,
-          totalOperatingAndFamily,
-          totalMonthlyInstallments,
-          d.terms.proposedInstallment
-        );
+      const paymentCapacity = calculatePaymentCapacity(
+        d.income.totalMonthlyIncome,
+        totalOperatingAndFamily,
+        totalMonthlyInstallments,
+        d.terms.proposedInstallment
+      );
 
-        const ratios = calculateFinancialRatios(
-          flatBalance.totalAssets,
-          flatBalance.totalLiabilities,
-          d.income.totalMonthlyIncome,
-          totalMonthlyInstallments,
-          paymentCapacity.availableFlow
-        );
+      const ratios = calculateFinancialRatios(
+        flatBalance.totalAssets,
+        flatBalance.totalLiabilities,
+        d.income.totalMonthlyIncome,
+        totalMonthlyInstallments,
+        paymentCapacity.availableFlow
+      );
 
-        const summary = computeHierarchicalBalanceSummary(
-          nextDetail.currentAssets,
-          nextDetail.nonCurrentAssets,
+      const summary = computeHierarchicalBalanceSummary(
+        nextDetail.currentAssets,
+        nextDetail.nonCurrentAssets,
+        obligations,
+        nextDetail.equityBreakdown
+      );
+
+      let nextSnapshots = d.balanceSnapshots || [];
+      if (saveSnapshot) {
+        const snapshot: BalanceSheetSnapshot = {
+          id: `bs-snap-${Date.now()}`,
+          balanceDate: nextDetail.balanceDate || today,
+          evaluationPeriod: nextDetail.evaluationPeriod || today.slice(0, 7),
+          currency: 'S/',
+          savedAt: nowTime,
+          savedBy: currentUser?.name || 'Analista',
+          isDraft: Boolean(nextDetail.isDraft),
+          inventoryValueAtSnapshot: inventoryTotal,
+          totalCurrentAssets: summary.totalCurrentAssets,
+          totalNonCurrentAssets: summary.totalNonCurrentAssets,
+          totalAssets: summary.totalAssets,
+          totalCurrentLiabilities: summary.totalCurrentLiabilities,
+          totalNonCurrentLiabilities: summary.totalNonCurrentLiabilities,
+          totalLiabilities: summary.totalLiabilities,
+          totalDeclaredEquity: summary.declaredEquity,
+          computedEquity: summary.computedEquity,
+          difference: summary.difference,
+          currentAssets: nextDetail.currentAssets,
+          nonCurrentAssets: nextDetail.nonCurrentAssets,
           obligations,
-          nextDetail.equityBreakdown
-        );
-
-        let nextSnapshots = d.balanceSnapshots || [];
-        if (saveSnapshot) {
-          const snapshot: BalanceSheetSnapshot = {
-            id: `bs-snap-${Date.now()}`,
-            balanceDate: nextDetail.balanceDate || today,
-            evaluationPeriod: nextDetail.evaluationPeriod || today.slice(0, 7),
-            currency: 'S/',
-            savedAt: nowTime,
-            savedBy: currentUser?.name || 'Analista',
-            isDraft: Boolean(nextDetail.isDraft),
-            inventoryValueAtSnapshot: inventoryTotal,
-            totalCurrentAssets: summary.totalCurrentAssets,
-            totalNonCurrentAssets: summary.totalNonCurrentAssets,
-            totalAssets: summary.totalAssets,
-            totalCurrentLiabilities: summary.totalCurrentLiabilities,
-            totalNonCurrentLiabilities: summary.totalNonCurrentLiabilities,
-            totalLiabilities: summary.totalLiabilities,
-            totalDeclaredEquity: summary.declaredEquity,
-            computedEquity: summary.computedEquity,
-            difference: summary.difference,
-            currentAssets: nextDetail.currentAssets,
-            nonCurrentAssets: nextDetail.nonCurrentAssets,
-            obligations,
-            equityBreakdown: nextDetail.equityBreakdown,
-            observations: nextDetail.observations
-          };
-          nextSnapshots = [snapshot, ...nextSnapshots];
-        }
-
-        return {
-          ...d,
-          balanceSheetDetail: nextDetail,
-          balanceSnapshots: nextSnapshots,
-          balanceSheet: flatBalance,
-          obligations,
-          incomeStatement,
-          cashFlow,
-          paymentCapacity,
-          ratios,
-          updatedAt: today
+          equityBreakdown: nextDetail.equityBreakdown,
+          observations: nextDetail.observations
         };
-      })
-    );
+        nextSnapshots = [snapshot, ...nextSnapshots];
+      }
+
+      return {
+        ...d,
+        balanceSheetDetail: nextDetail,
+        balanceSnapshots: nextSnapshots,
+        balanceSheet: flatBalance,
+        obligations,
+        incomeStatement,
+        cashFlow,
+        paymentCapacity,
+        ratios,
+        updatedAt: d.id === DRAFT_DOSSIER_ID ? d.updatedAt : today
+      };
+    };
+
+    if (dossierId === DRAFT_DOSSIER_ID) {
+      setDraftDossier(prev => applyBalanceSave(prev));
+      return;
+    }
+
+    setDossiers(prev => prev.map(d => (d.id === dossierId ? applyBalanceSave(d) : d)));
 
     logAuditEvent(
       saveSnapshot ? 'CIERRE_PERIODO_BALANCE' : 'ACTUALIZACION_BALANCE',
@@ -990,22 +1321,42 @@ export const EvaluaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   };
 
   const updateDossierReceivables = (dossierId: string, accountsReceivable: AccountReceivableItem[]) => {
+    if (dossierId === DRAFT_DOSSIER_ID) {
+      setDraftDossier(prev => ({ ...prev, accountsReceivable }));
+      return;
+    }
     setDossiers(prev => prev.map(d => (d.id === dossierId ? { ...d, accountsReceivable, updatedAt: new Date().toISOString().split('T')[0] } : d)));
   };
 
   const updateDossierPayables = (dossierId: string, accountsPayable: AccountPayableItem[]) => {
+    if (dossierId === DRAFT_DOSSIER_ID) {
+      setDraftDossier(prev => ({ ...prev, accountsPayable }));
+      return;
+    }
     setDossiers(prev => prev.map(d => (d.id === dossierId ? { ...d, accountsPayable, updatedAt: new Date().toISOString().split('T')[0] } : d)));
   };
 
   const updateDossierReferences = (dossierId: string, references: PersonalReference[]) => {
+    if (dossierId === DRAFT_DOSSIER_ID) {
+      setDraftDossier(prev => ({ ...prev, references }));
+      return;
+    }
     setDossiers(prev => prev.map(d => (d.id === dossierId ? { ...d, references, updatedAt: new Date().toISOString().split('T')[0] } : d)));
   };
 
   const updateDossierVisit = (dossierId: string, visitVerification: VisitVerificationData) => {
+    if (dossierId === DRAFT_DOSSIER_ID) {
+      setDraftDossier(prev => ({ ...prev, visitVerification }));
+      return;
+    }
     setDossiers(prev => prev.map(d => (d.id === dossierId ? { ...d, visitVerification, updatedAt: new Date().toISOString().split('T')[0] } : d)));
   };
 
   const updateDossierQualitative = (dossierId: string, qualitative: QualitativeAnalysisData) => {
+    if (dossierId === DRAFT_DOSSIER_ID) {
+      setDraftDossier(prev => ({ ...prev, qualitative }));
+      return;
+    }
     setDossiers(prev => prev.map(d => (d.id === dossierId ? { ...d, qualitative, updatedAt: new Date().toISOString().split('T')[0] } : d)));
   };
 
@@ -1306,6 +1657,9 @@ export const EvaluaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       globalSearchQuery,
       setGlobalSearchQuery,
       dossiers,
+      draftDossier,
+      resetDraftDossier,
+      commitDraftToDossier,
       createDossier,
       updateDossier,
       deleteDossier,
@@ -1360,6 +1714,7 @@ export const EvaluaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       isPrintModalOpen,
       globalSearchQuery,
       dossiers,
+      draftDossier,
       auditLogs,
       financialRecords,
       selectedFinancialRecordId
