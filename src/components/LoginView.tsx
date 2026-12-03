@@ -22,6 +22,9 @@ interface LoginViewProps {
   defaultAdmin?: boolean;
 }
 
+const QUICK_ACCESS_EMAIL = 'zonyukimordonezcaqui@gmail.com';
+const QUICK_ACCESS_PASS = '12346';
+
 export const LoginView: React.FC<LoginViewProps> = ({ onBackToLanding, defaultAdmin = false }) => {
   const { login, savedSession, loginQuickAccess, clearSavedSession } = useEvalua();
 
@@ -30,7 +33,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackToLanding, defaultAd
   const [showPassword, setShowPassword] = useState(false);
   const [rememberSession, setRememberSession] = useState(true);
   const [consentAccepted, setConsentAccepted] = useState(true);
-  const [hideQuickCard, setHideQuickCard] = useState(false);
+  const [hideSavedCard, setHideSavedCard] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [showForgotPasswordModal, setShowForgotPasswordModal] = useState(false);
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
@@ -62,6 +65,24 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackToLanding, defaultAd
     if (!result.success) {
       setErrorMessage(result.error || 'No se pudo iniciar sesión.');
     }
+  };
+
+  const handlePrimaryQuickAccess = () => {
+    setErrorMessage(null);
+    if (!consentAccepted) {
+      setErrorMessage('Debe aceptar el consentimiento para tratamiento de datos personales (Ley N° 29733) para continuar.');
+      return;
+    }
+    const result = login(QUICK_ACCESS_EMAIL, QUICK_ACCESS_PASS, true, rememberSession);
+    if (!result.success) {
+      setErrorMessage(result.error || 'No se pudo iniciar sesión.');
+    }
+  };
+
+  const handleFillQuickAccess = () => {
+    setErrorMessage(null);
+    setEmail(QUICK_ACCESS_EMAIL);
+    setPassword(QUICK_ACCESS_PASS);
   };
 
   return (
@@ -255,54 +276,93 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackToLanding, defaultAd
               </button>
             </form>
 
-            {/* Acceso directo sin escribir (debajo del formulario) */}
-            {!hideQuickCard && (
-              <div className="pt-5 border-t border-[#E2E6EC] space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <p className="text-[11px] font-semibold text-[#5B6573]">
-                    {savedSession ? 'Sesión guardada en este equipo' : 'Acceso rápido guardado'}
-                  </p>
-                  {savedSession && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        clearSavedSession();
-                        setHideQuickCard(true);
-                        setEmail('');
-                      }}
-                      title="Quitar sesión guardada"
-                      className="inline-flex items-center gap-1 text-[11px] font-medium text-[#5B6573] hover:text-[#C81E1E] cursor-pointer"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                      <span>Quitar</span>
-                    </button>
-                  )}
-                </div>
+            {/* Acceso rápido sin escribir (debajo del formulario) */}
+            <div className="pt-5 border-t border-[#E2E6EC] space-y-3">
+              <div className="flex items-center justify-between">
+                <p className="text-[11px] font-semibold text-[#5B6573]">
+                  Acceso rápido con cuenta autorizada
+                </p>
+                {savedSession && !hideSavedCard && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      clearSavedSession();
+                      setHideSavedCard(true);
+                      setEmail('');
+                    }}
+                    title="Quitar sesión guardada"
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#5B6573] hover:text-[#C81E1E] cursor-pointer"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    <span>Quitar sesión guardada</span>
+                  </button>
+                )}
+              </div>
 
+              {/* Acceso rápido principal configurado: zonyukimordonezcaqui@gmail.com / 12346 */}
+              <div className="p-3.5 rounded-lg bg-[#F7F8FA] border border-[#E2E6EC] hover:border-[#004481]/50 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <button
                   type="button"
-                  onClick={handleQuickSavedLogin}
-                  className="w-full p-3.5 rounded-lg bg-[#F7F8FA] hover:bg-[#F0F5FA] border border-[#E2E6EC] hover:border-[#004481]/50 text-left transition-colors flex items-center justify-between gap-3 cursor-pointer group"
+                  onClick={handlePrimaryQuickAccess}
+                  className="flex items-center gap-3 min-w-0 text-left flex-1 cursor-pointer group"
                 >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-9 h-9 rounded-lg bg-[#004481] text-white flex items-center justify-center shrink-0">
-                      <UserCheck className="w-4 h-4" />
-                    </div>
+                  <div className="w-9 h-9 rounded-lg bg-[#004481] text-white flex items-center justify-center shrink-0">
+                    <UserCheck className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-xs font-bold text-[#121212] group-hover:text-[#004481] block truncate">
+                      Asesor Principal - Huánuco
+                    </span>
+                    <span className="text-[11px] text-[#374151] font-mono block truncate">
+                      {QUICK_ACCESS_EMAIL}
+                    </span>
+                    <span className="text-[11px] text-[#5B6573] font-mono block">
+                      Contraseña: <strong className="text-[#072146]">{QUICK_ACCESS_PASS}</strong>
+                    </span>
+                  </div>
+                </button>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleFillQuickAccess}
+                    className="px-2.5 py-1.5 rounded-md border border-[#CBD5E1] bg-white hover:bg-[#F1F5F9] text-[11px] font-semibold text-[#334155] cursor-pointer transition-colors"
+                  >
+                    Rellenar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handlePrimaryQuickAccess}
+                    className="px-3 py-1.5 rounded-md bg-[#028448] hover:bg-[#026d3c] text-white text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap"
+                  >
+                    Entrar directo →
+                  </button>
+                </div>
+              </div>
+
+              {/* Sesión guardada adicional si corresponde a otro usuario */}
+              {savedSession &&
+                !hideSavedCard &&
+                savedSession.email.toLowerCase() !== QUICK_ACCESS_EMAIL && (
+                  <button
+                    type="button"
+                    onClick={handleQuickSavedLogin}
+                    className="w-full p-3 rounded-lg bg-white hover:bg-[#F0F5FA] border border-[#E2E6EC] hover:border-[#004481]/50 text-left transition-colors flex items-center justify-between gap-3 cursor-pointer group"
+                  >
                     <div className="min-w-0">
                       <span className="text-xs font-bold text-[#121212] group-hover:text-[#004481] block truncate">
-                        {savedSession?.name || 'Asesor Principal - Huánuco'}
+                        {savedSession.name}
                       </span>
                       <span className="text-[11px] text-[#5B6573] font-mono block truncate">
-                        {savedSession?.email || 'zonyukimordonezcaqui@gmail.com'}
+                        {savedSession.email}
                       </span>
                     </div>
-                  </div>
-                  <span className="text-xs font-semibold text-[#028448] group-hover:underline shrink-0 whitespace-nowrap">
-                    Entrar directo →
-                  </span>
-                </button>
-              </div>
-            )}
+                    <span className="text-xs font-semibold text-[#004481] group-hover:underline shrink-0 whitespace-nowrap">
+                      Entrar con sesión →
+                    </span>
+                  </button>
+                )}
+            </div>
           </div>
         </div>
       </div>
