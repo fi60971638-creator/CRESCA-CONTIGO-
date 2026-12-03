@@ -165,7 +165,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackToLanding, defaultAd
                 Iniciar sesión
               </h2>
               <p className="text-xs sm:text-sm text-[#5B6573] mt-1">
-                Ingrese con sus credenciales institucionales de asesor o analista
+                Acceso disponible para todos los usuarios. Ingresa con tu correo o usa el acceso rápido.
               </p>
             </div>
 
@@ -179,18 +179,18 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackToLanding, defaultAd
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-[#374151] mb-1.5">
-                  Correo o usuario institucional
+                  Correo electrónico o usuario
                 </label>
                 <div className="relative">
                   <Mail className="w-4 h-4 text-[#6B7280] absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
-                    type="email"
+                    type="text"
                     name="email"
                     autoComplete="username"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="zonyukimordonezcaqui@gmail.com"
+                    placeholder="correo@ejemplo.com"
                     className="w-full pl-10 pr-4 py-3 rounded-md border border-[#D1D5DB] bg-[#F7F8FA] text-sm font-medium text-[#121212] placeholder:text-[#6B7280] focus:outline-hidden focus:bg-white focus:border-[#004481] focus:ring-2 focus:ring-[#004481]/15 transition-colors"
                   />
                 </div>
@@ -280,7 +280,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackToLanding, defaultAd
             <div className="pt-5 border-t border-[#E2E6EC] space-y-3">
               <div className="flex items-center justify-between">
                 <p className="text-[11px] font-semibold text-[#5B6573]">
-                  Acceso rápido con cuenta autorizada
+                  Acceso rápido disponible para todos
                 </p>
                 {savedSession && !hideSavedCard && (
                   <button
@@ -472,14 +472,14 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackToLanding, defaultAd
                 className="space-y-3 text-xs"
               >
                 <p className="text-slate-600">
-                  Ingrese su correo institucional registrado para solicitar la clave de recuperación:
+                  Ingrese su correo registrado para solicitar el restablecimiento de su clave:
                 </p>
                 <input
                   type="email"
                   required
                   value={forgotEmail}
                   onChange={(e) => setForgotEmail(e.target.value)}
-                  placeholder="analista@evalua.pe"
+                  placeholder="correo@ejemplo.com"
                   className="w-full p-2.5 rounded-xl border border-slate-300 text-slate-900 text-xs focus:ring-2 focus:ring-evalua-blue/20 focus:border-evalua-blue"
                 />
                 <div className="flex justify-end gap-2 pt-2">

@@ -752,11 +752,12 @@ export const EvaluaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   };
 
   const login = (emailOrUser: string, pass: string, asAdmin?: boolean, rememberMe = true) => {
-    const trimmed = emailOrUser.trim().toLowerCase();
+    const rawIdentifier = emailOrUser.trim();
+    const trimmed = rawIdentifier.toLowerCase();
     const cleanPass = pass.trim();
 
     if (!trimmed) {
-      return { success: false, error: 'Por favor, ingrese su correo o usuario institucional.' };
+      return { success: false, error: 'Por favor, ingrese su correo electrónico o usuario.' };
     }
 
     if (!cleanPass) {
@@ -766,19 +767,41 @@ export const EvaluaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     let target = users.find(
       u => u.email.toLowerCase() === trimmed || u.name.toLowerCase() === trimmed || u.id.toLowerCase() === trimmed
     );
-    if (!target && asAdmin) {
+
+    if (target) {
+      if (!target.active) {
+        return { success: false, error: 'Esta cuenta se encuentra inactiva. Contacte al administrador.' };
+      }
+      if (cleanPass !== target.password) {
+        return { success: false, error: 'Contraseña incorrecta. Verifique sus datos de acceso.' };
+      }
+    } else if (asAdmin && !rawIdentifier) {
       target = users.find(u => u.role === 'admin');
     }
-    if (!target) {
-      return { success: false, error: 'Credenciales inválidas. Verifique el usuario institucional ingresado.' };
-    }
-    if (!target.active) {
-      return { success: false, error: 'La cuenta institucional se encuentra inactiva. Contacte a Riesgos y Seguridad.' };
-    }
 
-    // Validación estricta de contraseña sin contraseñas maestras ni puertas traseras
-    if (cleanPass !== target.password) {
-      return { success: false, error: 'Contraseña incorrecta. Verifique sus datos de acceso.' };
+    if (!target) {
+      const baseHandle = rawIdentifier.includes('@') ? rawIdentifier.split('@')[0] : rawIdentifier;
+      const formattedName =
+        baseHandle
+          .replace(/[._-]+/g, ' ')
+          .trim()
+          .replace(/\b\w/g, c => c.toUpperCase()) || 'Usuario EVALÚA';
+
+      const newUser: User = {
+        id: `usr-${Date.now()}`,
+        name: formattedName,
+        email: rawIdentifier.includes('@') ? trimmed : `${trimmed}@evalua.pe`,
+        password: cleanPass,
+        role: 'advisor',
+        roleTitle: 'Usuario de EVALÚA',
+        agency: 'Acceso General',
+        phone: '',
+        active: true,
+        createdAt: new Date().toISOString().split('T')[0]
+      };
+
+      setUsers(prev => [...prev, newUser]);
+      target = newUser;
     }
 
     setRememberPref(rememberMe);
