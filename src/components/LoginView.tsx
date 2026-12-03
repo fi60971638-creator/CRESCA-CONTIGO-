@@ -28,7 +28,7 @@ const QUICK_ACCESS_PASS = '12346';
 export const LoginView: React.FC<LoginViewProps> = ({ onBackToLanding, defaultAdmin = false }) => {
   const { login, savedSession, loginQuickAccess, clearSavedSession } = useEvalua();
 
-  const [email, setEmail] = useState(savedSession?.email || '');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberSession, setRememberSession] = useState(true);
@@ -77,12 +77,6 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackToLanding, defaultAd
     if (!result.success) {
       setErrorMessage(result.error || 'No se pudo iniciar sesión.');
     }
-  };
-
-  const handleFillQuickAccess = () => {
-    setErrorMessage(null);
-    setEmail(QUICK_ACCESS_EMAIL);
-    setPassword(QUICK_ACCESS_PASS);
   };
 
   return (
@@ -299,13 +293,13 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackToLanding, defaultAd
                 )}
               </div>
 
-              {/* Acceso rápido principal configurado: zonyukimordonezcaqui@gmail.com / 12346 */}
-              <div className="p-3.5 rounded-lg bg-[#F7F8FA] border border-[#E2E6EC] hover:border-[#004481]/50 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <button
-                  type="button"
-                  onClick={handlePrimaryQuickAccess}
-                  className="flex items-center gap-3 min-w-0 text-left flex-1 cursor-pointer group"
-                >
+              {/* Acceso rápido principal sin mostrar credenciales en pantalla */}
+              <button
+                type="button"
+                onClick={handlePrimaryQuickAccess}
+                className="w-full p-3.5 rounded-lg bg-[#F7F8FA] hover:bg-[#F0F5FA] border border-[#E2E6EC] hover:border-[#004481]/50 text-left transition-colors flex items-center justify-between gap-3 cursor-pointer group"
+              >
+                <div className="flex items-center gap-3 min-w-0">
                   <div className="w-9 h-9 rounded-lg bg-[#004481] text-white flex items-center justify-center shrink-0">
                     <UserCheck className="w-4 h-4" />
                   </div>
@@ -313,32 +307,16 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackToLanding, defaultAd
                     <span className="text-xs font-bold text-[#121212] group-hover:text-[#004481] block truncate">
                       Asesor Principal - Huánuco
                     </span>
-                    <span className="text-[11px] text-[#374151] font-mono block truncate">
-                      {QUICK_ACCESS_EMAIL}
-                    </span>
-                    <span className="text-[11px] text-[#5B6573] font-mono block">
-                      Contraseña: <strong className="text-[#072146]">{QUICK_ACCESS_PASS}</strong>
+                    <span className="text-[11px] text-[#5B6573] block truncate">
+                      Credenciales protegidas · Ingreso directo sin escribir
                     </span>
                   </div>
-                </button>
-
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={handleFillQuickAccess}
-                    className="px-2.5 py-1.5 rounded-md border border-[#CBD5E1] bg-white hover:bg-[#F1F5F9] text-[11px] font-semibold text-[#334155] cursor-pointer transition-colors"
-                  >
-                    Rellenar
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handlePrimaryQuickAccess}
-                    className="px-3 py-1.5 rounded-md bg-[#028448] hover:bg-[#026d3c] text-white text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap"
-                  >
-                    Entrar directo →
-                  </button>
                 </div>
-              </div>
+
+                <span className="px-3 py-1.5 rounded-md bg-[#028448] group-hover:bg-[#026d3c] text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0">
+                  Entrar directo →
+                </span>
+              </button>
 
               {/* Sesión guardada adicional si corresponde a otro usuario */}
               {savedSession &&
