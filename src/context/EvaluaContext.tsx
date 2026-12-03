@@ -469,8 +469,10 @@ export const EvaluaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         if (Array.isArray(parsed)) {
           const filtered = parsed.filter((u: User) => !isLegacyUser(u));
           const updated = filtered.map((u: User) =>
-            u.id === primaryAdmin.id || u.email.toLowerCase() === 'admin@evalua.pe'
-              ? { ...u, email: primaryAdmin.email, password: primaryAdmin.password }
+            u.id === primaryAdmin.id ||
+            u.email.toLowerCase() === 'admin@evalua.pe' ||
+            u.email.toLowerCase() === primaryAdmin.email.toLowerCase()
+              ? { ...u, email: primaryAdmin.email, password: primaryAdmin.password, active: true }
               : u
           );
           if (updated.length === 0) {
@@ -769,11 +771,13 @@ export const EvaluaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     );
 
     if (target) {
-      if (!target.active) {
-        return { success: false, error: 'Esta cuenta se encuentra inactiva. Contacte al administrador.' };
-      }
       if (cleanPass !== target.password) {
         return { success: false, error: 'Contraseña incorrecta. Verifique sus datos de acceso.' };
+      }
+      if (!target.active) {
+        const reactivated = { ...target, active: true };
+        setUsers(prev => prev.map(u => (u.id === target!.id ? reactivated : u)));
+        target = reactivated;
       }
     } else if (asAdmin && !rawIdentifier) {
       target = users.find(u => u.role === 'admin');
@@ -826,12 +830,16 @@ export const EvaluaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (!savedSession) {
       return { success: false, error: 'No hay una sesión guardada en este equipo.' };
     }
-    const target = users.find(
+    const found = users.find(
       u => u.id === savedSession.userId || u.email.toLowerCase() === savedSession.email.toLowerCase()
     );
-    if (!target || !target.active) {
+    if (!found) {
       setSavedSession(null);
-      return { success: false, error: 'La sesión guardada expiró o la cuenta ya no está activa.' };
+      return { success: false, error: 'La sesión guardada expiró.' };
+    }
+    const target = found.active ? found : { ...found, active: true };
+    if (!found.active) {
+      setUsers(prev => prev.map(u => (u.id === found.id ? target : u)));
     }
     setRememberPref(true);
     setCurrentUser(target);
@@ -840,15 +848,17 @@ export const EvaluaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   };
 
   const loginQuickAccess = (rememberMe = true) => {
-    const target =
+    const found =
       (savedSession &&
         users.find(
           u => u.id === savedSession.userId || u.email.toLowerCase() === savedSession.email.toLowerCase()
         )) ||
-      users.find(u => u.id === INITIAL_USERS[0].id || u.role === 'admin');
+      users.find(u => u.id === INITIAL_USERS[0].id || u.role === 'admin') ||
+      INITIAL_USERS[0];
 
-    if (!target || !target.active) {
-      return { success: false, error: 'La cuenta principal no está disponible.' };
+    const target = found.active ? found : { ...found, active: true };
+    if (!found.active) {
+      setUsers(prev => prev.map(u => (u.id === found.id ? target : u)));
     }
 
     setRememberPref(rememberMe);
@@ -1410,6 +1420,7 @@ export const EvaluaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   };
 
   const toggleUserActive = (id: string) => {
+    if (id === INITIAL_USERS[0].id) return;
     setUsers(prev =>
       prev.map(u => {
         if (u.id === id) {
